@@ -150,7 +150,13 @@ OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="ut
 print("JSON ->", OUT_JSON, "ancho x alto:", ANCHO, ALTO, "nodos:", len(nodos))
 
 # ---- Imagen de fondo (simplificada, limpia) ----
-fig, ax = plt.subplots(figsize=(ANCHO / 100, ALTO / 100), dpi=100)
+# OJO: plt.subplots() deja los margenes por defecto del subplot alrededor de
+# los ejes (aunque axis("off") los oculte), asi que los datos quedarian
+# dibujados en una zona mas chica que el lienzo completo. El frontend ubica
+# los puntos superpuestos asumiendo que (x/ancho, y/alto) mapea 1:1 al PNG
+# completo, asi que los ejes tienen que ocupar TODO el lienzo (sin margenes).
+fig = plt.figure(figsize=(ANCHO / 100, ALTO / 100), dpi=100)
+ax = fig.add_axes((0, 0, 1, 1))
 ax.set_xlim(0, ANCHO)
 ax.set_ylim(0, ALTO)
 ax.invert_yaxis()
