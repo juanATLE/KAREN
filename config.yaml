@@ -1,0 +1,14 @@
+# Parametros del dominio (D8, D9 en specs/01-datos.md).
+# Nunca hardcodear estos valores dentro del codigo: toda cifra en soles que
+# use TC, o todo calculo de "tienda cerrada" que use `horario`, debe leerlos
+# de aqui y declararlo en sus `supuestos`.
+
+tc: 3.50  # D8: soles por dolar
+
+horario:
+  # PENDIENTE DE CONFIRMAR CON ZEIA (ver specs/05-plan.md).
+  # Estos valores se infirieron del propio perfil de consumo (el tablero de
+  # iluminacion cae fuerte entre las 22:00 y las 23:00, y sube desde las 07:00).
+  apertura: "09:00"
+  cierre: "22:00"
+  confirmado: false

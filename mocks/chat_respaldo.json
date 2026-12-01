@@ -1,0 +1,57 @@
+{
+  "mock": true,
+  "respuestas": {
+    "¿Dónde estoy perdiendo plata?": {
+      "respuesta": "Sobre todo en dos cosas: el aire acondicionado a las 7 pm (S/ 35–45 mil al año) y el consumo con la tienda cerrada (S/ 15–25 mil). Empieza por programar el aire para enfriar antes de las 6 pm; pídeselo al jefe de mantenimiento.",
+      "herramientas_usadas": [
+        "hallazgos"
+      ],
+      "referencias": [
+        {
+          "tipo": "hallazgo",
+          "id": "H1"
+        },
+        {
+          "tipo": "hallazgo",
+          "id": "H3"
+        }
+      ]
+    },
+    "Explícame mi recibo de setiembre": {
+      "respuesta": "Pagaste unos S/ 194 mil. Más de la mitad es la energía consumida, cuyo precio se triplicó desde abril. Otros S/ 31 mil son por lo que consumes a las 7 pm, y eso sí lo puedes bajar. Pídele al jefe de mantenimiento reprogramar el aire acondicionado.",
+      "herramientas_usadas": [
+        "recibo"
+      ],
+      "referencias": [
+        {
+          "tipo": "recibo",
+          "id": "2026-09"
+        }
+      ]
+    },
+    "¿Qué hago primero?": {
+      "respuesta": "Programar el aire acondicionado para enfriar antes de las 6 pm y bajar su carga a las 7 pm. No requiere inversión y ahorra lo más. Encárgaselo esta semana al jefe de mantenimiento.",
+      "herramientas_usadas": [
+        "hallazgos"
+      ],
+      "referencias": [
+        {
+          "tipo": "hallazgo",
+          "id": "H1"
+        }
+      ]
+    },
+    "¿Por qué pagué más en julio?": {
+      "respuesta": "No fue tu tienda: consumiste casi lo mismo, pero el precio de la energía pasó de 39 a 104 dólares por unidad. Revisa con Kallpa cómo se fija el precio de tu contrato; pídeselo a finanzas.",
+      "herramientas_usadas": [
+        "recibos"
+      ],
+      "referencias": [
+        {
+          "tipo": "hallazgo",
+          "id": "H5"
+        }
+      ]
+    }
+  }
+}

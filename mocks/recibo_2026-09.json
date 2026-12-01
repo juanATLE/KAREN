@@ -1,0 +1,69 @@
+{
+  "mock": true,
+  "mes": "2026-09",
+  "total_soles": 194588.22,
+  "cargos": [
+    {
+      "concepto": "Energía (HP + HFP)",
+      "concepto_simple": "La energía que consumiste",
+      "monto_soles": 104188.7,
+      "controlable": true,
+      "asignacion": [
+        {
+          "tablero_id": "TF-AA",
+          "monto_soles": 46884.92
+        },
+        {
+          "tablero_id": "TD-ALUM",
+          "monto_soles": 26047.17
+        },
+        {
+          "tablero_id": "OTROS",
+          "monto_soles": 31256.61
+        }
+      ]
+    },
+    {
+      "concepto": "Potencia HP + Peaje Principal",
+      "concepto_simple": "Pago por tu consumo en el pico de 7 pm",
+      "monto_soles": 30956.51,
+      "controlable": true,
+      "asignacion": [
+        {
+          "tablero_id": "TF-AA",
+          "monto_soles": 17026.08
+        },
+        {
+          "tablero_id": "OTROS",
+          "monto_soles": 13930.43
+        }
+      ]
+    },
+    {
+      "concepto": "Exceso de Energía Reactiva Inductiva",
+      "concepto_simple": "Cargo por mal uso de energía",
+      "monto_soles": 976.12,
+      "controlable": true,
+      "asignacion": [
+        {
+          "tablero_id": "TF-AA",
+          "monto_soles": 976.12
+        }
+      ]
+    },
+    {
+      "concepto": "Peajes secundarios + VAD",
+      "concepto_simple": "Pago por usar las redes de distribución",
+      "monto_soles": 17931.25,
+      "controlable": false,
+      "asignacion": []
+    },
+    {
+      "concepto": "FOSE, LER, FISE, alumbrado y otros",
+      "concepto_simple": "Cargos de ley",
+      "monto_soles": 11764.75,
+      "controlable": false,
+      "asignacion": []
+    }
+  ]
+}

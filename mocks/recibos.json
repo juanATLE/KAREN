@@ -1,0 +1,78 @@
+{
+  "mock": false,
+  "tc_supuesto": 3.5,
+  "meses": [
+    {
+      "mes": "2026-04",
+      "energia_mwh": 226.64,
+      "precio_energia_usd_mwh": 38.59,
+      "demanda_coincidente_kw": 536,
+      "demanda_max_hfp_kw": 614.91,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 1147.99,
+      "total_usd": 14152.97,
+      "total_soles_parte": 52640.85,
+      "total_soles": 102176.24
+    },
+    {
+      "mes": "2026-05",
+      "energia_mwh": 242.0,
+      "precio_energia_usd_mwh": 39.15,
+      "demanda_coincidente_kw": 552,
+      "demanda_max_hfp_kw": 644.48,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 1213.16,
+      "total_usd": 15419.85,
+      "total_soles_parte": 58330.81,
+      "total_soles": 112300.29
+    },
+    {
+      "mes": "2026-06",
+      "energia_mwh": 240.29,
+      "precio_energia_usd_mwh": 39.2,
+      "demanda_coincidente_kw": 541,
+      "demanda_max_hfp_kw": 667.9,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 1293.09,
+      "total_usd": 15283.67,
+      "total_soles_parte": 56252.8,
+      "total_soles": 109745.65
+    },
+    {
+      "mes": "2026-07",
+      "energia_mwh": 228.4,
+      "precio_energia_usd_mwh": 103.85,
+      "demanda_coincidente_kw": 601,
+      "demanda_max_hfp_kw": 644.48,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 1108.44,
+      "total_usd": 33537.57,
+      "total_soles_parte": 62206.89,
+      "total_soles": 179588.39
+    },
+    {
+      "mes": "2026-08",
+      "energia_mwh": 219.38,
+      "precio_energia_usd_mwh": 110.67,
+      "demanda_coincidente_kw": 546,
+      "demanda_max_hfp_kw": 628.87,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 801.56,
+      "total_usd": 32786.02,
+      "total_soles_parte": 57161.44,
+      "total_soles": 171912.51
+    },
+    {
+      "mes": "2026-09",
+      "energia_mwh": 213.57,
+      "precio_energia_usd_mwh": 127.52,
+      "demanda_coincidente_kw": 534,
+      "demanda_max_hfp_kw": 676.52,
+      "potencia_contratada_kw": 686,
+      "reactiva_exceso_soles": 976.12,
+      "total_usd": 39209.65,
+      "total_soles_parte": 57354.45,
+      "total_soles": 194588.22
+    }
+  ]
+}

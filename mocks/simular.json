@@ -1,0 +1,10 @@
+{
+  "mock": true,
+  "ahorro_mensual_soles": 3200,
+  "ahorro_anual_soles": 38400,
+  "explicacion": "Si el aire acondicionado baja 30 % entre 6:45 y 7:15 pm, pagarías unos S/ 3 200 menos al mes.",
+  "supuestos": [
+    "MOCK",
+    "TC 3,50"
+  ]
+}

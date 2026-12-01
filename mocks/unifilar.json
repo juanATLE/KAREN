@@ -1,0 +1,144 @@
+{
+  "mock": true,
+  "imagen_url": "/static/unifilar.png",
+  "ancho": 1200,
+  "alto": 700,
+  "nodos": [
+    {
+      "id": "ACOM",
+      "nombre": "Acometida 10 kV",
+      "nombre_simple": "Entrada de la red",
+      "tipo": "acometida",
+      "padre": null,
+      "x": 600,
+      "y": 60,
+      "estado": "gris",
+      "tiene_medidor": false,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": []
+    },
+    {
+      "id": "TR1",
+      "nombre": "Transformador 1",
+      "nombre_simple": "Transformador 1",
+      "tipo": "transformador",
+      "padre": "ACOM",
+      "x": 400,
+      "y": 180,
+      "estado": "verde",
+      "tiene_medidor": false,
+      "capacidad": "MOCK kVA",
+      "consumo_mes_soles": null,
+      "hallazgos": []
+    },
+    {
+      "id": "TR2",
+      "nombre": "Transformador 2",
+      "nombre_simple": "Transformador 2",
+      "tipo": "transformador",
+      "padre": "ACOM",
+      "x": 800,
+      "y": 180,
+      "estado": "amarillo",
+      "tiene_medidor": false,
+      "capacidad": "MOCK kVA",
+      "consumo_mes_soles": null,
+      "hallazgos": []
+    },
+    {
+      "id": "TG-TR1",
+      "nombre": "Tablero general TR1",
+      "nombre_simple": "Tablero principal 1",
+      "tipo": "tablero_general",
+      "padre": "TR1",
+      "x": 400,
+      "y": 300,
+      "estado": "verde",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": [
+        "H4"
+      ]
+    },
+    {
+      "id": "TG-TR2",
+      "nombre": "Tablero general TR2",
+      "nombre_simple": "Tablero principal 2",
+      "tipo": "tablero_general",
+      "padre": "TR2",
+      "x": 800,
+      "y": 300,
+      "estado": "amarillo",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": [
+        "H4"
+      ]
+    },
+    {
+      "id": "TF-AA",
+      "nombre": "TG-TR2 (TF-AA) - HVAC",
+      "nombre_simple": "Aire acondicionado",
+      "tipo": "tablero",
+      "padre": "TG-TR2",
+      "x": 700,
+      "y": 440,
+      "estado": "rojo",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": [
+        "H1",
+        "H2",
+        "H3"
+      ]
+    },
+    {
+      "id": "TD-ALUM",
+      "nombre": "Tablero alumbrado",
+      "nombre_simple": "Iluminación",
+      "tipo": "tablero",
+      "padre": "TG-TR1",
+      "x": 350,
+      "y": 440,
+      "estado": "amarillo",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": [
+        "H3"
+      ]
+    },
+    {
+      "id": "CH1",
+      "nombre": "Chiller 1",
+      "nombre_simple": "Enfriador 1",
+      "tipo": "carga",
+      "padre": "TF-AA",
+      "x": 650,
+      "y": 560,
+      "estado": "rojo",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": []
+    },
+    {
+      "id": "CH2",
+      "nombre": "Chiller 2",
+      "nombre_simple": "Enfriador 2",
+      "tipo": "carga",
+      "padre": "TF-AA",
+      "x": 760,
+      "y": 560,
+      "estado": "amarillo",
+      "tiene_medidor": true,
+      "capacidad": null,
+      "consumo_mes_soles": null,
+      "hallazgos": []
+    }
+  ]
+}

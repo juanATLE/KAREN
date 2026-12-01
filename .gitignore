@@ -1,0 +1,31 @@
+# Datos del cliente: NUNCA al repositorio
+data/
+*.csv
+*.parquet
+*.dwg
+*.dxf
+recibos/
+*.pdf
+
+# Claves (API del LLM)
+.env
+
+# Python
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Editor / sistema
+.vscode/settings.json
+.DS_Store
+Thumbs.db
+CLAUDE.local.md
+
+# Artefactos de ejecucion local (uvicorn en segundo plano, etc.)
+backend/*.log
+backend/*.pid

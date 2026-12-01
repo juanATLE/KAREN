@@ -1,0 +1,17 @@
+{
+  "mock": true,
+  "tienda": "Tiendas Peruanas – Salaverry",
+  "periodo": "abr–set 2026",
+  "ahorro_anual_soles": {
+    "min": 61000,
+    "max": 85000
+  },
+  "gasto_mensual_promedio_soles": 145052,
+  "variacion_gasto_pct": 90.4,
+  "mensaje_principal": "Tu recibo casi se duplicó desde abril aunque consumes menos. Hay 3 cosas que puedes corregir esta semana.",
+  "top_hallazgos": [
+    "H1",
+    "H3",
+    "H2"
+  ]
+}

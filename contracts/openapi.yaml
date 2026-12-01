@@ -1,0 +1,316 @@
+openapi: 3.1.0
+info:
+  title: Agente de Eficiencia Energética — API
+  version: 1.0.0
+  description: |
+    Contrato entre backend y frontend. Fuente de verdad.
+    Montos en soles (S/). Toda respuesta incluye `mock` (true mientras sea dato de ejemplo).
+servers:
+  - url: http://localhost:8000/api
+
+paths:
+  /resumen:
+    get:
+      summary: Pantalla de inicio
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Resumen" } } }
+
+  /hallazgos:
+    get:
+      summary: Lista de hallazgos ordenados por ahorro
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mock, hallazgos]
+                properties:
+                  mock: { type: boolean }
+                  hallazgos: { type: array, items: { $ref: "#/components/schemas/Hallazgo" } }
+
+  /hallazgos/{id}:
+    get:
+      summary: Detalle de un hallazgo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, example: H1 } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Hallazgo" } } }
+        "404": { description: No existe }
+
+  /unifilar:
+    get:
+      summary: Árbol eléctrico con estado por nodo y posición en la imagen
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Unifilar" } } }
+
+  /tableros/{id}/perfil:
+    get:
+      summary: Perfil de consumo de un tablero
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, example: TF-AA } }
+        - { name: mes, in: query, required: false, schema: { type: string, example: "2026-09" } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Perfil" } } }
+
+  /recibos:
+    get:
+      summary: Serie mensual de recibos
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mock, tc_supuesto, meses]
+                properties:
+                  mock: { type: boolean }
+                  tc_supuesto: { type: number, description: "S/ por US$" }
+                  meses: { type: array, items: { $ref: "#/components/schemas/ReciboMes" } }
+
+  /recibos/{mes}:
+    get:
+      summary: Recibo de un mes, cargo por cargo, asignado a tableros
+      parameters:
+        - { name: mes, in: path, required: true, schema: { type: string, example: "2026-09" } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReciboDetalle" } } }
+
+  /simular:
+    post:
+      summary: Estima el ahorro de una acción
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SimularRequest" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/SimularResponse" } } }
+
+  /chat:
+    post:
+      summary: Pregunta al agente
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ChatRequest" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/ChatResponse" } } }
+
+components:
+  schemas:
+    Rango:
+      type: object
+      required: [min, max]
+      properties:
+        min: { type: number }
+        max: { type: number }
+
+    Resumen:
+      type: object
+      required: [mock, tienda, periodo, ahorro_anual_soles, gasto_mensual_promedio_soles, top_hallazgos]
+      properties:
+        mock: { type: boolean }
+        tienda: { type: string, example: "Tiendas Peruanas – Salaverry" }
+        periodo: { type: string, example: "abr–set 2026" }
+        ahorro_anual_soles: { $ref: "#/components/schemas/Rango" }
+        gasto_mensual_promedio_soles: { type: number }
+        variacion_gasto_pct: { type: number, description: "último mes vs primero" }
+        mensaje_principal: { type: string, description: "1 frase para el gerente" }
+        top_hallazgos: { type: array, items: { type: string }, description: "ids, máx 3" }
+
+    Hallazgo:
+      type: object
+      required: [id, titulo, tipo, severidad, explicacion_simple, accion, evidencia, confianza, supuestos, tableros]
+      properties:
+        id: { type: string, example: H1 }
+        titulo: { type: string }
+        tipo: { type: string, enum: [ahorro, riesgo, contexto] }
+        categoria:
+          type: string
+          enum: [pico_19h, reactiva, tienda_cerrada, potencia_contratada, precio_energia, clima, no_medido, transformador]
+        severidad: { type: string, enum: [alta, media, baja] }
+        ahorro_anual_soles: { oneOf: [ { $ref: "#/components/schemas/Rango" }, { type: "null" } ] }
+        inversion_soles: { oneOf: [ { $ref: "#/components/schemas/Rango" }, { type: "null" } ] }
+        retorno_meses: { type: ["number", "null"] }
+        explicacion_simple: { type: string, description: "máx 2 frases, sin jerga" }
+        accion:
+          type: object
+          required: [que, responsable]
+          properties:
+            que: { type: string }
+            responsable: { type: string, example: "Jefe de mantenimiento" }
+            plazo: { type: string, example: "esta semana" }
+        evidencia: { $ref: "#/components/schemas/Evidencia" }
+        tableros: { type: array, items: { type: string } }
+        confianza: { type: string, enum: [alta, media, baja] }
+        supuestos: { type: array, items: { type: string } }
+
+    Evidencia:
+      type: object
+      required: [tipo_grafico, titulo, eje_x, series]
+      properties:
+        tipo_grafico: { type: string, enum: [linea, barras, barras_apiladas] }
+        titulo: { type: string }
+        eje_x: { type: array, items: { type: string } }
+        unidad: { type: string, example: "S/" }
+        series:
+          type: array
+          items:
+            type: object
+            required: [nombre, valores]
+            properties:
+              nombre: { type: string }
+              valores: { type: array, items: { type: ["number", "null"] } }
+        resaltar: { type: array, items: { type: string }, description: "valores de eje_x a resaltar" }
+
+    Unifilar:
+      type: object
+      required: [mock, imagen_url, ancho, alto, nodos]
+      properties:
+        mock: { type: boolean }
+        imagen_url: { type: string }
+        ancho: { type: integer }
+        alto: { type: integer }
+        nodos:
+          type: array
+          items:
+            type: object
+            required: [id, nombre, nombre_simple, tipo, padre, x, y, estado, tiene_medidor]
+            properties:
+              id: { type: string, example: TF-AA }
+              nombre: { type: string, example: "TG-TR2 (TF-AA) - HVAC" }
+              nombre_simple: { type: string, example: "Aire acondicionado" }
+              tipo: { type: string, enum: [acometida, transformador, tablero_general, tablero, carga, banco_condensadores] }
+              padre: { type: ["string", "null"] }
+              x: { type: number, description: "px en la imagen" }
+              y: { type: number }
+              estado: { type: string, enum: [rojo, amarillo, verde, gris] }
+              tiene_medidor: { type: boolean }
+              capacidad: { type: ["string", "null"], example: "1000 kVA" }
+              consumo_mes_soles: { type: ["number", "null"] }
+              hallazgos: { type: array, items: { type: string } }
+
+    Perfil:
+      type: object
+      required: [mock, tablero_id, perfil_24h, mensual]
+      properties:
+        mock: { type: boolean }
+        tablero_id: { type: string }
+        perfil_24h:
+          type: object
+          description: potencia promedio por hora (kW)
+          required: [horas, laborable, fin_de_semana]
+          properties:
+            horas: { type: array, items: { type: integer } }
+            laborable: { type: array, items: { type: number } }
+            fin_de_semana: { type: array, items: { type: number } }
+        mensual:
+          type: object
+          required: [meses, kwh, soles]
+          properties:
+            meses: { type: array, items: { type: string } }
+            kwh: { type: array, items: { type: number } }
+            soles: { type: array, items: { type: number } }
+
+    ReciboMes:
+      type: object
+      required: [mes, energia_mwh, precio_energia_usd_mwh, total_soles]
+      properties:
+        mes: { type: string, example: "2026-09" }
+        energia_mwh: { type: number }
+        precio_energia_usd_mwh: { type: number }
+        demanda_coincidente_kw: { type: number }
+        demanda_max_hfp_kw: { type: number }
+        potencia_contratada_kw: { type: number }
+        reactiva_exceso_soles: { type: number }
+        total_usd: { type: number }
+        total_soles_parte: { type: number, description: "parte facturada en soles" }
+        total_soles: { type: number, description: "total_usd × TC + total_soles_parte" }
+
+    ReciboDetalle:
+      type: object
+      required: [mock, mes, total_soles, cargos]
+      properties:
+        mock: { type: boolean }
+        mes: { type: string }
+        total_soles: { type: number }
+        cargos:
+          type: array
+          items:
+            type: object
+            required: [concepto, concepto_simple, monto_soles, controlable, asignacion]
+            properties:
+              concepto: { type: string, example: "Peaje Principal" }
+              concepto_simple: { type: string, example: "Pago por usar la red en el pico de 7 pm" }
+              monto_soles: { type: number }
+              controlable: { type: boolean }
+              asignacion:
+                type: array
+                items:
+                  type: object
+                  required: [tablero_id, monto_soles]
+                  properties:
+                    tablero_id: { type: string }
+                    monto_soles: { type: number }
+
+    SimularRequest:
+      type: object
+      required: [accion]
+      properties:
+        accion: { type: string, enum: [reducir_pico_19h, apagar_noche, instalar_condensadores] }
+        parametros:
+          type: object
+          additionalProperties: true
+          example: { tablero_id: TF-AA, reduccion_pct: 30 }
+
+    SimularResponse:
+      type: object
+      required: [mock, ahorro_mensual_soles, ahorro_anual_soles, explicacion]
+      properties:
+        mock: { type: boolean }
+        ahorro_mensual_soles: { type: number }
+        ahorro_anual_soles: { type: number }
+        explicacion: { type: string }
+        supuestos: { type: array, items: { type: string } }
+
+    ChatRequest:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }
+        historial:
+          type: array
+          items:
+            type: object
+            properties:
+              rol: { type: string, enum: [usuario, agente] }
+              texto: { type: string }
+
+    ChatResponse:
+      type: object
+      required: [mock, respuesta]
+      properties:
+        mock: { type: boolean }
+        respuesta: { type: string }
+        herramientas_usadas: { type: array, items: { type: string } }
+        referencias:
+          type: array
+          items:
+            type: object
+            properties:
+              tipo: { type: string, enum: [hallazgo, nodo, recibo] }
+              id: { type: string }
