@@ -118,7 +118,7 @@ hallazgos.append({
         ],
         "resaltar": [MESES[-1]],
     },
-    "tableros": ["TF-AA", "TG-TR1"],
+    "tableros": ["TG-TR2(TF-AA)", "TG-TR1"],
     "confianza": "media",
     "supuestos": [
         f"Tipo de cambio {TC}",
@@ -180,7 +180,7 @@ hallazgos.append({
         "unidad": "S/",
         "series": [{"nombre": "Cargo", "valores": serie_reactiva}],
     },
-    "tableros": ["TF-AA"],
+    "tableros": ["TG-TR2(TF-AA)"],
     "confianza": "alta",
     "supuestos": [
         "Monto mensual: dato real del recibo (Exceso de Energía Reactiva Inductiva)",

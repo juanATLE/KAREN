@@ -179,30 +179,41 @@ components:
 
     Unifilar:
       type: object
-      required: [mock, imagen_url, ancho, alto, nodos]
+      required: [mock, imagen_url, ancho, alto, total_mes_soles, n_alertas, nodos]
       properties:
         mock: { type: boolean }
-        imagen_url: { type: string }
+        imagen_url: { type: string, description: "legado; el grafo de specs/06 se calcula en el cliente y no usa esta imagen" }
         ancho: { type: integer }
         alto: { type: integer }
+        total_mes_soles: { type: number, description: "gasto total de la tienda en el mes (encabezado del grafo)" }
+        n_alertas: { type: integer, description: "cantidad de nodos con estado rojo o amarillo" }
         nodos:
           type: array
           items:
             type: object
-            required: [id, nombre, nombre_simple, tipo, padre, x, y, estado, tiene_medidor]
+            required: [id, nombre, nombre_simple, tipo, padre, x, y, estado, tiene_medidor,
+                        nivel, categoria, consumo_mes_kwh, pct_total, en_revision]
             properties:
               id: { type: string, example: TF-AA }
               nombre: { type: string, example: "TG-TR2 (TF-AA) - HVAC" }
               nombre_simple: { type: string, example: "Aire acondicionado" }
               tipo: { type: string, enum: [acometida, transformador, tablero_general, tablero, carga, banco_condensadores] }
               padre: { type: ["string", "null"] }
-              x: { type: number, description: "px en la imagen" }
+              x: { type: number, description: "px en la imagen (legado)" }
               y: { type: number }
               estado: { type: string, enum: [rojo, amarillo, verde, gris] }
               tiene_medidor: { type: boolean }
               capacidad: { type: ["string", "null"], example: "1000 kVA" }
               consumo_mes_soles: { type: ["number", "null"] }
               hallazgos: { type: array, items: { type: string } }
+              nivel: { type: integer, minimum: 0, description: "columna del grafo (specs/06); el mock de referencia usa 0-3, un arbol real puede ser mas profundo" }
+              categoria:
+                type: ["string", "null"]
+                enum: [climatizacion, iluminacion, tomacorrientes, agua, emergencia, ventilacion, no_medido, null]
+                description: "null para acometida/transformador: son infraestructura, no consumo"
+              consumo_mes_kwh: { type: ["number", "null"] }
+              pct_total: { type: number, description: "consumo_mes_soles / total_mes_soles, en %" }
+              en_revision: { type: boolean, description: "true si la suma de hijos no cuadra con el padre (pinzas mal calibradas)" }
 
     Perfil:
       type: object

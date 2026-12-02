@@ -215,72 +215,164 @@
   margin-right: 6px;
 }
 
-/* ---- Unifilar ---- */
-.unifilar-layout {
+/* ---- Infra graph (specs/06-unifilar-grafo.md) ---- */
+.infra-header {
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+
+.infra-header strong {
+  color: var(--text-primary);
+}
+
+.infra-layout {
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: 1fr 300px;
   gap: 16px;
   align-items: start;
 }
 
-.unifilar-imagen-wrap {
-  position: relative;
+.infra-svg {
   width: 100%;
+  height: auto;
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 12px;
-  overflow: hidden;
 }
 
-.unifilar-imagen {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.infra-svg g[role="button"]:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 3px;
 }
 
-.unifilar-nodo {
-  position: absolute;
+.infra-leyenda {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.infra-leyenda-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.infra-leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.infra-leyenda-simbolo {
+  color: var(--text-muted);
+}
+
+.infra-leyenda-nota {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.infra-leyenda-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
   height: 16px;
-  margin: -8px 0 0 -8px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  cursor: pointer;
-  box-shadow: 0 0 0 1px var(--border);
+  font-size: 10px;
+  font-weight: 700;
 }
 
-.unifilar-nodo-rojo { background: var(--status-critical); }
-.unifilar-nodo-amarillo { background: var(--status-warning); }
-.unifilar-nodo-verde { background: var(--status-good); }
-.unifilar-nodo-gris { background: var(--status-gray); }
-
-.unifilar-nodo.activo {
-  outline: 3px solid var(--series-1);
-  outline-offset: 2px;
-}
-
-.unifilar-panel {
+/* ---- Panel de detalle (comun a unifilar y al grafo de infra) ---- */
+.infra-panel {
+  position: relative;
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.unifilar-panel-vacio {
+.infra-panel-vacio {
   color: var(--text-muted);
 }
 
-.unifilar-panel-nombre {
+.infra-panel-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.infra-panel h3 {
+  margin: 0;
+  padding-right: 20px;
+}
+
+.infra-panel-tecnico {
   color: var(--text-muted);
   font-size: 12px;
-  margin-top: -8px;
+  margin: -8px 0 0;
 }
 
-.unifilar-panel-nota {
+.infra-panel-cifras {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+}
+
+.infra-panel-cifras dt {
+  font-size: 11px;
   color: var(--text-muted);
-  font-size: 12px;
+}
+
+.infra-panel-cifras dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.infra-panel-estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.infra-panel-hallazgos h4,
+.infra-panel > h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.infra-panel-hallazgo {
+  border-top: 1px solid var(--gridline);
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.infra-panel-accion {
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.infra-panel-nota {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin: 0;
 }
 
 /* ---- Recibo ---- */
@@ -455,8 +547,14 @@
     height: auto;
     position: static;
   }
-  .unifilar-layout,
+  .infra-layout,
   .recibo-charts {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .infra-panel-tecnico {
+    display: none;
   }
 }

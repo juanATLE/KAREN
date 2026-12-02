@@ -26,6 +26,8 @@ dist/
 Thumbs.db
 CLAUDE.local.md
 
-# Artefactos de ejecucion local (uvicorn en segundo plano, etc.)
+# Artefactos de ejecucion local (uvicorn/vite en segundo plano, etc.)
 backend/*.log
 backend/*.pid
+frontend/*.log
+frontend/*.pid

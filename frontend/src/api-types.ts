@@ -426,9 +426,14 @@ export interface components {
         };
         Unifilar: {
             mock: boolean;
+            /** @description legado; el grafo de specs/06 se calcula en el cliente y no usa esta imagen */
             imagen_url: string;
             ancho: number;
             alto: number;
+            /** @description gasto total de la tienda en el mes (encabezado del grafo) */
+            total_mes_soles: number;
+            /** @description cantidad de nodos con estado rojo o amarillo */
+            n_alertas: number;
             nodos: {
                 /** @example TF-AA */
                 id: string;
@@ -439,7 +444,7 @@ export interface components {
                 /** @enum {string} */
                 tipo: "acometida" | "transformador" | "tablero_general" | "tablero" | "carga" | "banco_condensadores";
                 padre: string | null;
-                /** @description px en la imagen */
+                /** @description px en la imagen (legado) */
                 x: number;
                 y: number;
                 /** @enum {string} */
@@ -449,6 +454,18 @@ export interface components {
                 capacidad?: string | null;
                 consumo_mes_soles?: number | null;
                 hallazgos?: string[];
+                /** @description columna del grafo (specs/06); el mock de referencia usa 0-3, un arbol real puede ser mas profundo */
+                nivel: number;
+                /**
+                 * @description null para acometida/transformador: son infraestructura, no consumo
+                 * @enum {string|null}
+                 */
+                categoria: "climatizacion" | "iluminacion" | "tomacorrientes" | "agua" | "emergencia" | "ventilacion" | "no_medido" | null;
+                consumo_mes_kwh: number | null;
+                /** @description consumo_mes_soles / total_mes_soles, en % */
+                pct_total: number;
+                /** @description true si la suma de hijos no cuadra con el padre (pinzas mal calibradas) */
+                en_revision: boolean;
             }[];
         };
         Perfil: {
