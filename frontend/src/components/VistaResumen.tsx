@@ -30,10 +30,15 @@ export function VistaResumen() {
         <MockBadge mock={r.mock} />
         <p className="resumen-subtitulo">{r.tienda} · {r.periodo}</p>
         <h1 className="resumen-numero">
-          Tu tienda puede ahorrar {formatSoles(r.ahorro_anual_soles.min)}–{formatSoles(r.ahorro_anual_soles.max)} al año
+          Tu tienda puede ahorrar
+          <br />
+          <span className="resumen-numero-cifra">
+            {formatSoles(r.ahorro_anual_soles.min)}–{formatSoles(r.ahorro_anual_soles.max)}
+          </span>{" "}
+          al año
         </h1>
         <p className="resumen-gasto">
-          Gastas en promedio {formatSoles(r.gasto_mensual_promedio_soles)} al mes
+          Gastas en promedio <strong>{formatSoles(r.gasto_mensual_promedio_soles)}</strong> al mes
           {r.variacion_gasto_pct != null && (
             <> · {r.variacion_gasto_pct > 0 ? "subió" : "bajó"} {Math.abs(r.variacion_gasto_pct).toFixed(0)}% desde el primer mes</>
           )}
@@ -41,9 +46,10 @@ export function VistaResumen() {
         {r.mensaje_principal && <p className="resumen-mensaje">{r.mensaje_principal}</p>}
       </header>
 
+      <h2 className="resumen-seccion-titulo">Empieza por aquí</h2>
       <div className="hallazgo-lista">
-        {lista.map((h) => (
-          <HallazgoCard key={h.id} hallazgo={h} />
+        {lista.map((h, i) => (
+          <HallazgoCard key={h.id} hallazgo={h} destacado={i === 0} />
         ))}
       </div>
     </section>

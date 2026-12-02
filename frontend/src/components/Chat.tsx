@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { post } from "../api";
 import type { ChatResponse } from "../types";
+import { IconChat, IconEnviar, IconHoja } from "../icons";
 import { MockBadge } from "./EstadoVista";
 
 const SUGERIDAS = [
   "¿Dónde estoy perdiendo plata?",
   "Explícame mi recibo de setiembre",
   "¿Qué hago primero?",
-  "¿Por qué pagué más en julio?",
+  "¿Qué es la energía reactiva?",
 ];
 
 interface Mensaje {
@@ -39,7 +40,17 @@ export function Chat() {
 
   return (
     <aside className="chat-panel">
-      <h3>Pregúntale al asesor</h3>
+      <h3>
+        <IconChat /> Pregúntale al asesor
+      </h3>
+
+      {mensajes.length === 0 && (
+        <p className="chat-bienvenida">
+          <IconHoja /> Puedo explicarte tu recibo, dónde ahorrar, o cómo funciona la energía en general. Prueba una
+          pregunta o escribe la tuya.
+        </p>
+      )}
+
       <div className="chat-sugeridas">
         {SUGERIDAS.map((s) => (
           <button key={s} className="button-secundario" onClick={() => enviar(s)} disabled={enviando}>
@@ -54,7 +65,7 @@ export function Chat() {
             {m.texto}
           </p>
         ))}
-        {enviando && <p className="chat-mensaje chat-mensaje-agente">Pensando…</p>}
+        {enviando && <p className="chat-mensaje chat-mensaje-agente chat-pensando">Pensando…</p>}
       </div>
       <form
         className="chat-form"
@@ -69,7 +80,9 @@ export function Chat() {
           placeholder="Escribe tu pregunta..."
           disabled={enviando}
         />
-        <button type="submit" disabled={enviando}>Enviar</button>
+        <button type="submit" disabled={enviando} aria-label="Enviar">
+          <IconEnviar />
+        </button>
       </form>
     </aside>
   );
