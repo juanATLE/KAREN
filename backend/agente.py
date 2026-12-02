@@ -23,7 +23,7 @@ logger = logging.getLogger("agente")
 
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
-LLM_MODEL = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 
 SYSTEM_PROMPT = """Eres el asesor de energía de un gerente general. No tiene formación técnica.
 Reglas:
@@ -108,13 +108,22 @@ def _ejecutar_tool(nombre: str, args: dict) -> tuple[dict, dict | None]:
     raise ValueError(f"herramienta desconocida: {nombre}")
 
 
-NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
+# Primero intenta un numero con separador de miles (coma, punto o espacio,
+# siempre en grupos de 3: "56 900", "56,900", "1.234.567"); si no calza, cae
+# al patron simple ("127.52", "686"). Sin esto, "S/ 56 900" se partia en dos
+# numeros sueltos (56 y 900) que no calzaban con nada -> falsos rechazos del
+# guard G1.
+NUM_RE = re.compile(r"\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)*")
 
 
 def _numeros(texto: str) -> set[float]:
     out = set()
     for m in NUM_RE.findall(texto):
-        limpio = m.replace(",", "")
+        limpio = m.replace(",", "").replace(" ", "")
+        # si trae puntos como separador de miles (grupos de 3), tambien se quitan;
+        # un punto decimal real nunca viene seguido de exactamente 3 digitos y nada mas.
+        if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", limpio):
+            limpio = limpio.replace(".", "")
         try:
             v = float(limpio)
         except ValueError:
