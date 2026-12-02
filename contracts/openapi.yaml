@@ -12,6 +12,8 @@ paths:
   /resumen:
     get:
       summary: Pantalla de inicio
+      parameters:
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -20,6 +22,8 @@ paths:
   /hallazgos:
     get:
       summary: Lista de hallazgos ordenados por ahorro
+      parameters:
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -37,6 +41,7 @@ paths:
       summary: Detalle de un hallazgo
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, example: H1 } }
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -46,6 +51,8 @@ paths:
   /unifilar:
     get:
       summary: Árbol eléctrico con estado por nodo y posición en la imagen
+      parameters:
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -57,6 +64,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, example: TF-AA } }
         - { name: mes, in: query, required: false, schema: { type: string, example: "2026-09" } }
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -65,6 +73,8 @@ paths:
   /recibos:
     get:
       summary: Serie mensual de recibos
+      parameters:
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -83,6 +93,7 @@ paths:
       summary: Recibo de un mes, cargo por cargo, asignado a tableros
       parameters:
         - { name: mes, in: path, required: true, schema: { type: string, example: "2026-09" } }
+        - { $ref: "#/components/parameters/Tienda" }
       responses:
         "200":
           description: OK
@@ -110,7 +121,160 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: "#/components/schemas/ChatResponse" } } }
 
+  # ---------------- Tiendas (specs/07-multitienda.md) ----------------
+  # Endpoints operativos del asistente "Nueva tienda": no llevan `mock`.
+
+  /tiendas:
+    get:
+      summary: Tiendas disponibles (la demo Salaverry + las incorporadas)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tiendas]
+                properties:
+                  tiendas: { type: array, items: { $ref: "#/components/schemas/Tienda" } }
+    post:
+      summary: Paso 1 · crea una tienda nueva en borrador
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TiendaConfig" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Tienda" } } }
+
+  /tiendas/{id}:
+    get:
+      summary: Estado del asistente para una tienda
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Tienda" } } }
+        "404": { description: No existe }
+
+  /tiendas/{id}/recibos:
+    get:
+      summary: Recibos extraídos/confirmados hasta ahora
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/RecibosExtraidos" } } }
+    post:
+      summary: Paso 2 · sube PDFs de recibos y extrae sus campos (plantilla o IA)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivos: { type: array, items: { type: string, format: binary } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/RecibosExtraidos" } } }
+    put:
+      summary: Paso 2 · guarda los recibos revisados por la persona
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RecibosExtraidos" } } }
+      responses:
+        "200":
+          description: OK (re-validado)
+          content: { application/json: { schema: { $ref: "#/components/schemas/RecibosExtraidos" } } }
+
+  /tiendas/{id}/consumo:
+    get:
+      summary: Vista previa del CSV ya cargado
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/ConsumoPreview" } } }
+        "404": { description: Todavía no se subió el CSV }
+    post:
+      summary: Paso 3 · sube el CSV de medidores; detecta columnas y unidades
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/ConsumoPreview" } } }
+        "422": { description: Faltan columnas obligatorias (detalle en el mensaje) }
+
+  /tiendas/{id}/mapa:
+    get:
+      summary: Paso 4 · mapa guardado o, si no hay, propuesto desde el CSV
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mapa" } } }
+    put:
+      summary: Paso 4 · guarda el mapa revisado
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Mapa" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mapa" } } }
+        "422": { description: Mapa inválido (ciclo, padre inexistente, sin raíz) }
+
+  /tiendas/{id}/procesar:
+    post:
+      summary: Paso 5 · lanza el motor en segundo plano
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/EstadoProceso" } } }
+        "409": { description: Faltan pasos previos }
+
+  /tiendas/{id}/estado:
+    get:
+      summary: Progreso del motor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/EstadoProceso" } } }
+
 components:
+  parameters:
+    Tienda:
+      name: tienda
+      in: query
+      required: false
+      description: id de la tienda (por defecto `salaverry`, la demo)
+      schema: { type: string, example: salaverry }
+
   schemas:
     Rango:
       type: object
@@ -303,6 +467,7 @@ components:
       required: [mensaje]
       properties:
         mensaje: { type: string }
+        tienda: { type: string, description: "id de la tienda; por defecto salaverry" }
         historial:
           type: array
           items:
@@ -325,3 +490,122 @@ components:
             properties:
               tipo: { type: string, enum: [hallazgo, nodo, recibo] }
               id: { type: string }
+
+    # ---------------- Tiendas (specs/07-multitienda.md) ----------------
+    TiendaConfig:
+      type: object
+      required: [nombre, horario_apertura, horario_cierre, tc]
+      properties:
+        nombre: { type: string, example: "Tiendas Peruanas – Arequipa" }
+        horario_apertura: { type: string, pattern: '^[0-9]{2}:[0-9]{2}$', example: "10:00" }
+        horario_cierre: { type: string, pattern: '^[0-9]{2}:[0-9]{2}$', example: "22:00" }
+        proveedor: { type: ["string", "null"], example: Kallpa }
+        tipo_cliente: { type: string, enum: [libre, regulado], default: libre }
+        tc: { type: number, description: "S/ por US$", example: 3.5 }
+
+    Tienda:
+      type: object
+      required: [id, config, estado, pasos, es_demo]
+      properties:
+        id: { type: string, example: arequipa }
+        config: { $ref: "#/components/schemas/TiendaConfig" }
+        estado: { type: string, enum: [borrador, procesando, lista, error] }
+        es_demo: { type: boolean, description: "true para salaverry (procesada a mano con pipeline/)" }
+        pasos:
+          type: object
+          required: [datos, recibos, consumo, mapa, procesada]
+          properties:
+            datos: { type: boolean }
+            recibos: { type: boolean }
+            consumo: { type: boolean }
+            mapa: { type: boolean }
+            procesada: { type: boolean }
+
+    CamposRecibo:
+      type: object
+      description: "Campos normalizados de un recibo (null = no encontrado). Obligatorios para procesar: mes, total_soles, energia_total_mwh."
+      properties:
+        mes: { type: ["string", "null"], example: "2026-09" }
+        total_soles: { type: ["number", "null"] }
+        energia_total_mwh: { type: ["number", "null"] }
+        precio_energia_usd_mwh: { type: ["number", "null"] }
+        demanda_max_hfp_kw: { type: ["number", "null"] }
+        potencia_contratada_hfp_kw: { type: ["number", "null"] }
+        demanda_coincidente_kw: { type: ["number", "null"] }
+        demanda_coincidente_fecha: { type: ["string", "null"], example: "14/09/2026 19:00" }
+        costo_potencia_soles_kw: { type: ["number", "null"], description: "S/ por kW-mes en hora punta, con peajes" }
+        reactiva_exceso_soles: { type: ["number", "null"] }
+
+    ReciboExtraido:
+      type: object
+      required: [archivo, origen, campos, avisos, faltantes]
+      properties:
+        archivo: { type: string }
+        origen: { type: string, enum: [plantilla_kallpa, ia, manual] }
+        campos: { $ref: "#/components/schemas/CamposRecibo" }
+        avisos: { type: array, items: { type: string }, description: "advertencias que no bloquean" }
+        faltantes: { type: array, items: { type: string }, description: "campos obligatorios vacíos (bloquean)" }
+
+    RecibosExtraidos:
+      type: object
+      required: [recibos]
+      properties:
+        recibos: { type: array, items: { $ref: "#/components/schemas/ReciboExtraido" } }
+
+    ConsumoPreview:
+      type: object
+      required: [filas, desde, hasta, columnas, medidores, avisos]
+      properties:
+        filas: { type: integer }
+        desde: { type: string }
+        hasta: { type: string }
+        columnas:
+          type: object
+          description: "rol -> nombre de la columna en el CSV"
+          additionalProperties: { type: string }
+        medidores:
+          type: array
+          items:
+            type: object
+            required: [tablero, punto, filas, factor_kw, unidad_detectada]
+            properties:
+              tablero: { type: string }
+              punto: { type: string }
+              filas: { type: integer }
+              factor_kw: { type: number, description: "multiplicador para llevar la potencia a kW (1 o 1000)" }
+              unidad_detectada: { type: string, enum: [kW, MW, desconocida] }
+        avisos: { type: array, items: { type: string } }
+
+    MapaNodo:
+      type: object
+      required: [id, nombre, nombre_simple, tipo, padre, categoria, tablero, punto, incluir]
+      properties:
+        id: { type: string }
+        nombre: { type: string, description: "nombre técnico (el del CSV si tiene medidor)" }
+        nombre_simple: { type: string }
+        tipo: { type: string, enum: [acometida, transformador, tablero_general, tablero, carga] }
+        padre: { type: ["string", "null"] }
+        categoria:
+          type: ["string", "null"]
+          enum: [climatizacion, iluminacion, tomacorrientes, agua, emergencia, ventilacion, null]
+        tablero: { type: ["string", "null"], description: "columna Tablero del CSV; null = nodo sin medidor" }
+        punto: { type: ["string", "null"], description: "columna Punto de Medicion del CSV" }
+        incluir: { type: boolean, description: "false = medidor duplicado o irrelevante, se ignora" }
+        factor_kw: { type: ["number", "null"] }
+
+    Mapa:
+      type: object
+      required: [propuesto, nodos]
+      properties:
+        propuesto: { type: boolean, description: "true si aún no fue revisado por la persona" }
+        nodos: { type: array, items: { $ref: "#/components/schemas/MapaNodo" } }
+
+    EstadoProceso:
+      type: object
+      required: [estado, paso, progreso, avisos]
+      properties:
+        estado: { type: string, enum: [pendiente, procesando, lista, error] }
+        paso: { type: string, example: "Calculando hallazgos" }
+        progreso: { type: number, minimum: 0, maximum: 1 }
+        avisos: { type: array, items: { type: string }, description: "p. ej. hallazgos omitidos por falta de datos" }
+        error: { type: ["string", "null"] }

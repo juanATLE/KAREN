@@ -14,7 +14,10 @@ export interface paths {
         /** Pantalla de inicio */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -50,7 +53,10 @@ export interface paths {
         /** Lista de hallazgos ordenados por ahorro */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -89,7 +95,10 @@ export interface paths {
         /** Detalle de un hallazgo */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -134,7 +143,10 @@ export interface paths {
         /** Árbol eléctrico con estado por nodo y posición en la imagen */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -172,6 +184,8 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
                 };
                 header?: never;
                 path: {
@@ -210,7 +224,10 @@ export interface paths {
         /** Serie mensual de recibos */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -251,7 +268,10 @@ export interface paths {
         /** Recibo de un mes, cargo por cargo, asignado a tableros */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description id de la tienda (por defecto `salaverry`, la demo) */
+                    tienda?: components["parameters"]["Tienda"];
+                };
                 header?: never;
                 path: {
                     mes: string;
@@ -353,6 +373,440 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiendas disponibles (la demo Salaverry + las incorporadas) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tiendas: components["schemas"]["Tienda"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Paso 1 · crea una tienda nueva en borrador */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TiendaConfig"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tienda"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado del asistente para una tienda */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tienda"];
+                    };
+                };
+                /** @description No existe */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}/recibos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recibos extraídos/confirmados hasta ahora */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecibosExtraidos"];
+                    };
+                };
+            };
+        };
+        /** Paso 2 · guarda los recibos revisados por la persona */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecibosExtraidos"];
+                };
+            };
+            responses: {
+                /** @description OK (re-validado) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecibosExtraidos"];
+                    };
+                };
+            };
+        };
+        /** Paso 2 · sube PDFs de recibos y extrae sus campos (plantilla o IA) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        archivos?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecibosExtraidos"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}/consumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vista previa del CSV ya cargado */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConsumoPreview"];
+                    };
+                };
+                /** @description Todavía no se subió el CSV */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Paso 3 · sube el CSV de medidores; detecta columnas y unidades */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConsumoPreview"];
+                    };
+                };
+                /** @description Faltan columnas obligatorias (detalle en el mensaje) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paso 4 · mapa guardado o, si no hay, propuesto desde el CSV */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mapa"];
+                    };
+                };
+            };
+        };
+        /** Paso 4 · guarda el mapa revisado */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Mapa"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mapa"];
+                    };
+                };
+                /** @description Mapa inválido (ciclo */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}/procesar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Paso 5 · lanza el motor en segundo plano */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EstadoProceso"];
+                    };
+                };
+                /** @description Faltan pasos previos */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tiendas/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progreso del motor */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EstadoProceso"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -537,6 +991,8 @@ export interface components {
         };
         ChatRequest: {
             mensaje: string;
+            /** @description id de la tienda; por defecto salaverry */
+            tienda?: string;
             historial?: {
                 /** @enum {string} */
                 rol?: "usuario" | "agente";
@@ -553,9 +1009,129 @@ export interface components {
                 id?: string;
             }[];
         };
+        TiendaConfig: {
+            /** @example Tiendas Peruanas – Arequipa */
+            nombre: string;
+            /** @example 10:00 */
+            horario_apertura: string;
+            /** @example 22:00 */
+            horario_cierre: string;
+            /** @example Kallpa */
+            proveedor?: string | null;
+            /**
+             * @default libre
+             * @enum {string}
+             */
+            tipo_cliente: "libre" | "regulado";
+            /**
+             * @description S/ por US$
+             * @example 3.5
+             */
+            tc: number;
+        };
+        Tienda: {
+            /** @example arequipa */
+            id: string;
+            config: components["schemas"]["TiendaConfig"];
+            /** @enum {string} */
+            estado: "borrador" | "procesando" | "lista" | "error";
+            /** @description true para salaverry (procesada a mano con pipeline/) */
+            es_demo: boolean;
+            pasos: {
+                datos: boolean;
+                recibos: boolean;
+                consumo: boolean;
+                mapa: boolean;
+                procesada: boolean;
+            };
+        };
+        /** @description Campos normalizados de un recibo (null = no encontrado). Obligatorios para procesar: mes, total_soles, energia_total_mwh. */
+        CamposRecibo: {
+            /** @example 2026-09 */
+            mes?: string | null;
+            total_soles?: number | null;
+            energia_total_mwh?: number | null;
+            precio_energia_usd_mwh?: number | null;
+            demanda_max_hfp_kw?: number | null;
+            potencia_contratada_hfp_kw?: number | null;
+            demanda_coincidente_kw?: number | null;
+            /** @example 14/09/2026 19:00 */
+            demanda_coincidente_fecha?: string | null;
+            /** @description S/ por kW-mes en hora punta, con peajes */
+            costo_potencia_soles_kw?: number | null;
+            reactiva_exceso_soles?: number | null;
+        };
+        ReciboExtraido: {
+            archivo: string;
+            /** @enum {string} */
+            origen: "plantilla_kallpa" | "ia" | "manual";
+            campos: components["schemas"]["CamposRecibo"];
+            /** @description advertencias que no bloquean */
+            avisos: string[];
+            /** @description campos obligatorios vacíos (bloquean) */
+            faltantes: string[];
+        };
+        RecibosExtraidos: {
+            recibos: components["schemas"]["ReciboExtraido"][];
+        };
+        ConsumoPreview: {
+            filas: number;
+            desde: string;
+            hasta: string;
+            /** @description rol -> nombre de la columna en el CSV */
+            columnas: {
+                [key: string]: string;
+            };
+            medidores: {
+                tablero: string;
+                punto: string;
+                filas: number;
+                /** @description multiplicador para llevar la potencia a kW (1 o 1000) */
+                factor_kw: number;
+                /** @enum {string} */
+                unidad_detectada: "kW" | "MW" | "desconocida";
+            }[];
+            avisos: string[];
+        };
+        MapaNodo: {
+            id: string;
+            /** @description nombre técnico (el del CSV si tiene medidor) */
+            nombre: string;
+            nombre_simple: string;
+            /** @enum {string} */
+            tipo: "acometida" | "transformador" | "tablero_general" | "tablero" | "carga";
+            padre: string | null;
+            /** @enum {string|null} */
+            categoria: "climatizacion" | "iluminacion" | "tomacorrientes" | "agua" | "emergencia" | "ventilacion" | null;
+            /** @description columna Tablero del CSV; null = nodo sin medidor */
+            tablero: string | null;
+            /** @description columna Punto de Medicion del CSV */
+            punto: string | null;
+            /** @description false = medidor duplicado o irrelevante, se ignora */
+            incluir: boolean;
+            factor_kw?: number | null;
+        };
+        Mapa: {
+            /** @description true si aún no fue revisado por la persona */
+            propuesto: boolean;
+            nodos: components["schemas"]["MapaNodo"][];
+        };
+        EstadoProceso: {
+            /** @enum {string} */
+            estado: "pendiente" | "procesando" | "lista" | "error";
+            /** @example Calculando hallazgos */
+            paso: string;
+            progreso: number;
+            /** @description p. ej. hallazgos omitidos por falta de datos */
+            avisos: string[];
+            error?: string | null;
+        };
     };
     responses: never;
-    parameters: never;
+    parameters: {
+        /** @description id de la tienda (por defecto `salaverry`, la demo) */
+        Tienda: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;

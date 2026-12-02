@@ -14,6 +14,17 @@ export type SimularResponse = components["schemas"]["SimularResponse"];
 export type ChatRequest = components["schemas"]["ChatRequest"];
 export type ChatResponse = components["schemas"]["ChatResponse"];
 
+// Tiendas (specs/07-multitienda.md)
+export type TiendaConfig = components["schemas"]["TiendaConfig"];
+export type Tienda = components["schemas"]["Tienda"];
+export type CamposRecibo = components["schemas"]["CamposRecibo"];
+export type ReciboExtraido = components["schemas"]["ReciboExtraido"];
+export type RecibosExtraidos = components["schemas"]["RecibosExtraidos"];
+export type ConsumoPreview = components["schemas"]["ConsumoPreview"];
+export type MapaNodo = components["schemas"]["MapaNodo"];
+export type Mapa = components["schemas"]["Mapa"];
+export type EstadoProceso = components["schemas"]["EstadoProceso"];
+
 export interface HallazgosResponse {
   mock: boolean;
   hallazgos: Hallazgo[];

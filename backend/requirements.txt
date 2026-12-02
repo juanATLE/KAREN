@@ -11,3 +11,4 @@ duckdb
 pymupdf
 matplotlib
 python-dotenv
+python-multipart

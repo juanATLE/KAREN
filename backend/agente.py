@@ -106,25 +106,25 @@ TOOLS = [
 ]
 
 
-def _ejecutar_tool(nombre: str, args: dict) -> tuple[dict, dict | None]:
+def _ejecutar_tool(nombre: str, args: dict, tienda: str | None = None) -> tuple[dict, dict | None]:
     """Devuelve (resultado, referencia|None)."""
     if nombre == "resumen":
-        return datos.get_resumen(), None
+        return datos.get_resumen(tienda), None
     if nombre == "hallazgos":
-        return datos.get_hallazgos(), None
+        return datos.get_hallazgos(tienda), None
     if nombre == "hallazgo":
-        r = datos.get_hallazgo(args["id"])
+        r = datos.get_hallazgo(args["id"], tienda)
         return r, {"tipo": "hallazgo", "id": args["id"]}
     if nombre == "unifilar":
-        return datos.get_unifilar(), None
+        return datos.get_unifilar(tienda), None
     if nombre == "perfil":
-        r = datos.get_perfil(args["tablero_id"], args.get("mes"))
+        r = datos.get_perfil(args["tablero_id"], args.get("mes"), tienda)
         return r, {"tipo": "nodo", "id": args["tablero_id"]}
     if nombre == "recibo":
-        r = datos.get_recibo(args["mes"])
+        r = datos.get_recibo(args["mes"], tienda)
         return r, {"tipo": "recibo", "id": args["mes"]}
     if nombre == "simular":
-        return datos.get_simular(args["accion"], args.get("parametros")), None
+        return datos.get_simular(args["accion"], args.get("parametros"), tienda), None
     raise ValueError(f"herramienta desconocida: {nombre}")
 
 
@@ -174,7 +174,8 @@ def _llamar_groq(messages: list[dict]) -> dict:
     return r.json()["choices"][0]["message"]
 
 
-def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "") -> tuple[str, list[str], list[dict], set[float]]:
+def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "",
+          tienda: str | None = None) -> tuple[str, list[str], list[dict], set[float]]:
     messages = [{"role": "system", "content": SYSTEM_PROMPT + instruccion_extra}]
     for h in historial:
         rol = "assistant" if h.get("rol") == "agente" else "user"
@@ -199,7 +200,7 @@ def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "") -> 
             except json.JSONDecodeError:
                 args = {}
             try:
-                resultado, referencia = _ejecutar_tool(nombre, args)
+                resultado, referencia = _ejecutar_tool(nombre, args, tienda)
             except Exception as e:  # datos no encontrados, etc.
                 resultado, referencia = {"error": str(e)}, None
             herramientas_usadas.append(nombre)
@@ -214,13 +215,13 @@ def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "") -> 
     return "No pude terminar de revisar tus datos, intenta de nuevo.", herramientas_usadas, referencias, evidencia_numeros
 
 
-def responder(mensaje: str, historial: list[dict]) -> dict:
+def responder(mensaje: str, historial: list[dict], tienda: str | None = None) -> dict:
     # G2: sin LLM configurado -> modo respaldo (preguntas sugeridas exactas)
     if not LLM_API_KEY:
-        return _respaldo(mensaje)
+        return _respaldo(mensaje, tienda=tienda)
 
     try:
-        respuesta, herramientas, referencias, evidencia = _turno(mensaje, historial)
+        respuesta, herramientas, referencias, evidencia = _turno(mensaje, historial, tienda=tienda)
 
         # G1 solo aplica si se uso al menos una herramienta: sin herramientas
         # no hay una cifra "de la tienda" que validar, es una respuesta
@@ -232,6 +233,7 @@ def responder(mensaje: str, historial: list[dict]) -> dict:
                 instruccion_extra="\nMUY IMPORTANTE: tu respuesta anterior incluyo un numero que no vino de "
                                    "ninguna herramienta. No inventes cifras, usa unicamente los numeros que "
                                    "te devolvieron las herramientas.",
+                tienda=tienda,
             )
             if not _respuesta_sin_evidencia(respuesta2, evidencia2):
                 respuesta, herramientas, referencias = respuesta2, herramientas2, referencias2
@@ -247,11 +249,13 @@ def responder(mensaje: str, historial: list[dict]) -> dict:
         return {"mock": False, "respuesta": respuesta, "herramientas_usadas": herramientas, "referencias": referencias}
     except Exception:
         logger.exception("Fallo la llamada al LLM (%s, modelo %s)", LLM_BASE_URL, LLM_MODEL)
-        return _respaldo(mensaje, fallo=True)
+        return _respaldo(mensaje, fallo=True, tienda=tienda)
 
 
-def _respaldo(mensaje: str, fallo: bool = False) -> dict:
-    respaldo = datos.mock("chat_respaldo")["respuestas"]
+def _respaldo(mensaje: str, fallo: bool = False, tienda: str | None = None) -> dict:
+    # Las respuestas de respaldo estan escritas para la demo (Salaverry): en otra
+    # tienda darian cifras ajenas, asi que solo se usan en la demo.
+    respaldo = datos.mock("chat_respaldo")["respuestas"] if tienda in (None, "", "salaverry") else {}
     r = respaldo.get(mensaje.strip())
     if r:
         return {"mock": True, **r}
