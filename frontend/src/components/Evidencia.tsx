@@ -11,12 +11,13 @@ import {
   YAxis,
 } from "recharts";
 import type { Evidencia as EvidenciaT } from "../types";
+import { nombreMes } from "../lecturas";
 
 const SERIES_COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
 
 export function EvidenciaChart({ evidencia }: { evidencia: EvidenciaT }) {
   const datos = evidencia.eje_x.map((x, i) => {
-    const fila: Record<string, string | number | null> = { x };
+    const fila: Record<string, string | number | null> = { x: nombreMes(x).slice(0, 3) };
     evidencia.series.forEach((s) => {
       fila[s.nombre] = s.valores[i] ?? null;
     });
@@ -72,7 +73,7 @@ export function EvidenciaChart({ evidencia }: { evidencia: EvidenciaT }) {
         )}
       </ResponsiveContainer>
       {resaltar.size > 0 && (
-        <p className="evidencia-nota">Destacado: {[...resaltar].join(", ")}</p>
+        <p className="evidencia-nota">Mes a mirar: {[...resaltar].map(nombreMes).join(", ")}</p>
       )}
     </div>
   );

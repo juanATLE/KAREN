@@ -36,10 +36,23 @@
   color: var(--brand-fuerte);
 }
 
+.app-titulo-bloque {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
 .app-titulo {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--brand-fuerte);
   margin: 0;
+}
+
+.app-subtitulo {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .app-tabs {
@@ -136,6 +149,269 @@
   font-size: 15px;
   color: var(--text-secondary);
   margin: 0 0 14px;
+  scroll-margin-top: 16px;
+}
+
+/* ---- KAREN: saludo ---- */
+.karen-saludo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.karen-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4fd8ab, var(--brand) 60%, var(--brand-fuerte));
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(15, 138, 107, 0.35);
+  flex-shrink: 0;
+}
+
+.karen-hola {
+  margin: 0;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.karen-sigla {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- KPIs ---- */
+.kpi-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--border);
+  border-radius: var(--radio-chico);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.kpi-alerta {
+  border-top-color: var(--status-critical);
+}
+
+.kpi-bueno {
+  border-top-color: var(--brand);
+}
+
+.kpi-etiqueta {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-valor {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-alerta .kpi-valor {
+  color: var(--status-critical);
+}
+
+.kpi-bueno .kpi-valor {
+  color: var(--brand-fuerte);
+}
+
+.kpi-nota {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ---- Ruta "cómo usar KAREN" ---- */
+.ruta {
+  margin-bottom: 28px;
+  padding: 16px 18px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radio);
+}
+
+.ruta-titulo {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ruta-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.ruta-paso {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radio-chico);
+  background: var(--surface-2);
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.ruta-paso:hover,
+.ruta-paso:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-suave);
+}
+
+.ruta-paso > span:not(.ruta-num) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.ruta-paso strong {
+  font-size: 14px;
+}
+
+.ruta-paso small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ruta-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-contraste);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ruta-flecha {
+  color: var(--brand-fuerte);
+  flex-shrink: 0;
+}
+
+.ruta-chat {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- Lectura de KAREN (interpretación técnica de un gráfico) ---- */
+.lectura {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--brand-suave);
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
+  border-radius: var(--radio-chico);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.lectura-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--brand-fuerte);
+  margin-bottom: 8px;
+}
+
+.lectura-rol {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lectura-rol::before {
+  content: "· ";
+}
+
+.lectura-puntos {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lectura-puntos dt {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.lectura-puntos dd {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+.lectura-accion dd {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.lectura-glosario {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
+.lectura-glosario summary {
+  cursor: pointer;
+  color: var(--brand-fuerte);
+  font-weight: 600;
+}
+
+.lectura-glosario ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+}
+
+.lectura-compacta {
+  font-size: 12.5px;
+  padding: 10px 12px;
+}
+
+.lectura-compacta .lectura-rol {
+  display: none;
 }
 
 .hallazgo-lista {

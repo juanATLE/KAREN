@@ -67,7 +67,19 @@ export const IconChat = (p: IconProps) =>
 export const IconHoja = (p: IconProps) =>
   base(<path d="M5 19c8 0 13.5-5.5 13.5-13.5C10.5 5.5 5 11 5 19Zm0 0c0-4 2-7 5.5-9" />, p);
 
-export const IconEnviar = (p: IconProps) => base(<path d="M4 20 20 12 4 4l2 7 10 1-10 1z" />, p);
+/** KAREN: un nodo de red con un rayo al centro. */
+export const IconKaren = (p: IconProps) =>
+  base(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 6.5 9 12.5h3.2L11 17.5l4-6h-3.2z" />
+    </>,
+    p,
+  );
+
+export const IconFlecha = (p: IconProps) => base(<path d="M5 12h14M13 6l6 6-6 6" />, p);
+
+export const IconEnviar =(p: IconProps) => base(<path d="M4 20 20 12 4 4l2 7 10 1-10 1z" />, p);
 
 export const IconCerrar = (p: IconProps) => base(<path d="M6 6l12 12M18 6 6 18" />, p);
 

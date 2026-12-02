@@ -17,6 +17,7 @@ python 04_hallazgos.py     # recibos.csv + agregados -> data/hallazgos.json (H1-
 python 05_recibos_api.py   # recibos.csv -> data/recibos_api.json
 python 06_resumen.py       # recibos.csv + hallazgos.json -> data/resumen.json
 python 07_unifilar.py      # recibos + agregados + hallazgos -> data/unifilar.json (specs/06)
+python 08_perfiles.py      # agregados + recibos -> data/perfiles.json (perfil 24h real por nodo)
 ```
 
 El orden importa: `02_base.py` antes que `03_aggregates.py`; `04_hallazgos.py`
@@ -36,8 +37,9 @@ cada nodo del grafo).
 - Endpoint `/api/recibos/{mes}` (ReciboDetalle, con el desglose de `cargos` y
   su `asignacion` por tablero): todavia sirve el mock. Falta prorratear el IGV
   de cada cargo del recibo real para que la suma cuadre exacto con `total_soles`.
-- `/api/tableros/{id}/perfil`: todavia sirve el mock generico; ya existe
-  `data/agg_horario.parquet` con el perfil real por tablero para construirlo.
+- `/api/tableros/{id}/perfil`: ya sirve el perfil real (`08_perfiles.py`) para
+  los 19 nodos con medidor; `NO-MEDIDO` devuelve el ejemplo con `mock=true`.
+  El parametro `mes` todavia se ignora (el perfil es el promedio abr-set).
 
 ## Validar contra el contrato
 

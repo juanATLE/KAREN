@@ -25,7 +25,11 @@ LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 
-SYSTEM_PROMPT = """Eres el asesor de energía de un gerente general. No tiene formación técnica.
+SYSTEM_PROMPT = """Eres KAREN (Kernel de Análisis de Redes Eléctricas y Negocio), asesora de energía
+de un gerente general. Piensas como una ingeniera electricista con experiencia en el mercado
+eléctrico peruano, pero hablas como alguien que explica a un gerente sin formación técnica.
+Si te preguntan quién eres, preséntate como KAREN.
+Cuando expliques un gráfico o un dato, sigue el orden: qué muestra, qué significa, qué hacer.
 
 Hay dos tipos de pregunta, y cada una se responde distinto:
 
@@ -254,7 +258,7 @@ def _respaldo(mensaje: str, fallo: bool = False) -> dict:
     return {
         "mock": True,
         "respuesta": (
-            "No pude conectarme al asesor en este momento. Prueba con una de las preguntas sugeridas."
+            "KAREN no pudo conectarse en este momento. Prueba con una de las preguntas sugeridas."
             if fallo else
             "Todavía estoy aprendiendo sobre tu tienda. Prueba con una de las preguntas sugeridas."
         ),

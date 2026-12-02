@@ -3,6 +3,8 @@ import type { Hallazgo } from "../types";
 import { IconCategoria } from "../icons";
 import { SeveridadBadge } from "./Badge";
 import { EvidenciaChart } from "./Evidencia";
+import { LecturaExperta } from "./LecturaExperta";
+import { lecturaHallazgo } from "../lecturas";
 
 const CONFIANZA_TEXTO: Record<string, string> = {
   alta: "Dato directo del recibo",
@@ -53,12 +55,13 @@ export function HallazgoCard({ hallazgo, destacado = false }: { hallazgo: Hallaz
         </div>
 
         <button className="boton-ver-por-que" onClick={() => setAbierto((v) => !v)}>
-          {abierto ? "Ocultar detalle" : "Ver por qué"}
+          {abierto ? "Ocultar detalle" : "Ver gráfico y explicación"}
         </button>
 
         {abierto && (
           <div className="hallazgo-detalle">
             <EvidenciaChart evidencia={hallazgo.evidencia} />
+            <LecturaExperta lectura={lecturaHallazgo(hallazgo.categoria, hallazgo.evidencia)} />
             <p className="hallazgo-confianza">
               Confianza: <strong>{hallazgo.confianza}</strong> — {CONFIANZA_TEXTO[hallazgo.confianza]}
             </p>

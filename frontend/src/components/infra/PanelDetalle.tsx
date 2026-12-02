@@ -5,6 +5,8 @@ import { Cargando, ErrorVista } from "../EstadoVista";
 import { formatoSoles } from "./formato";
 import type { NodoPos } from "./layout";
 import { ESTADO_COLORES } from "./paleta";
+import { LecturaExperta } from "../LecturaExperta";
+import { lecturaPerfil24h } from "../../lecturas";
 
 const FRASE_ESTADO: Record<string, string> = {
   rojo: "Este punto tiene un ahorro importante sin aprovechar.",
@@ -81,7 +83,18 @@ export function PanelDetalle({ nodo, onCerrar }: { nodo: NodoPos; onCerrar: () =
           </LineChart>
         </ResponsiveContainer>
       )}
-      <p className="infra-panel-nota">Franja sombreada: hora pico (6–11 pm).</p>
+      <p className="infra-panel-nota">Franja sombreada: hora punta (6–11 pm), la más cara del día.</p>
+      {perfil.tipo === "listo" && perfil.datos.mock && (
+        <p className="infra-panel-nota">
+          Este punto no tiene medidor propio: la curva es solo un ejemplo y no la interpretamos.
+        </p>
+      )}
+      {perfil.tipo === "listo" && !perfil.datos.mock && (
+        <LecturaExperta
+          compacta
+          lectura={lecturaPerfil24h(perfil.datos.perfil_24h.horas, perfil.datos.perfil_24h.laborable)}
+        />
+      )}
     </aside>
   );
 }

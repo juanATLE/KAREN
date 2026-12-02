@@ -15,6 +15,14 @@ El LLM **explica**, no calcula. Toda cifra viene de una herramienta.
 | `recibo(mes)` | GET /api/recibos/{mes} | "¿por qué subió julio?" |
 | `simular(accion, parametros)` | POST /api/simular | "¿y si apago X de noche?" |
 
+## Identidad
+
+El agente se llama **KAREN** (Kernel de Análisis de Redes Eléctricas y Negocio). Razona como
+ingeniera electricista del mercado peruano y habla como asesora de un gerente no técnico. Al
+explicar un gráfico sigue el orden *qué muestra → qué significa → qué hacer*, igual que las
+cajas "Lectura de KAREN" del frontend (`frontend/src/lecturas.ts`). La versión vigente del
+prompt está en `backend/agente.py` (`SYSTEM_PROMPT`).
+
 ## Prompt de sistema (versión 1)
 
 ```

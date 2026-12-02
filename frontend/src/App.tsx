@@ -4,7 +4,7 @@ import { Chat } from "./components/Chat";
 import { VistaRecibo } from "./components/VistaRecibo";
 import { VistaResumen } from "./components/VistaResumen";
 import { VistaUnifilar } from "./components/VistaUnifilar";
-import { IconHoja, IconRecibo, IconResumen, IconTienda } from "./icons";
+import { IconKaren, IconRecibo, IconResumen, IconTienda } from "./icons";
 
 const PESTANAS = [
   { id: "resumen", etiqueta: "Resumen", Icono: IconResumen },
@@ -22,9 +22,12 @@ function App() {
       <header className="app-header">
         <div className="app-marca">
           <span className="app-logo">
-            <IconHoja />
+            <IconKaren />
           </span>
-          <span className="app-titulo">Agente de Eficiencia Energética</span>
+          <span className="app-titulo-bloque">
+            <span className="app-titulo">KAREN</span>
+            <span className="app-subtitulo">Tu asesora de energía</span>
+          </span>
         </div>
         <nav className="app-tabs" aria-label="Secciones">
           {PESTANAS.map((p) => (
@@ -42,7 +45,7 @@ function App() {
       </header>
 
       <main className="app-main">
-        {pestana === "resumen" && <VistaResumen />}
+        {pestana === "resumen" && <VistaResumen onNavegar={setPestana} />}
         {pestana === "unifilar" && <VistaUnifilar />}
         {pestana === "recibo" && <VistaRecibo />}
       </main>

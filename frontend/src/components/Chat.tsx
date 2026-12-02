@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { post } from "../api";
 import type { ChatResponse } from "../types";
-import { IconChat, IconEnviar, IconHoja } from "../icons";
+import { IconChat, IconEnviar, IconKaren } from "../icons";
 import { MockBadge } from "./EstadoVista";
 
 const SUGERIDAS = [
   "¿Dónde estoy perdiendo plata?",
   "Explícame mi recibo de setiembre",
-  "¿Qué hago primero?",
+  "¿Qué es la hora punta?",
   "¿Qué es la energía reactiva?",
 ];
 
@@ -41,13 +41,13 @@ export function Chat() {
   return (
     <aside className="chat-panel">
       <h3>
-        <IconChat /> Pregúntale al asesor
+        <IconChat /> Pregúntale a KAREN
       </h3>
 
       {mensajes.length === 0 && (
         <p className="chat-bienvenida">
-          <IconHoja /> Puedo explicarte tu recibo, dónde ahorrar, o cómo funciona la energía en general. Prueba una
-          pregunta o escribe la tuya.
+          <IconKaren /> Soy KAREN. Puedo explicarte tu recibo, qué significa cada gráfico, dónde ahorrar o cómo
+          funciona el mercado eléctrico. Prueba una pregunta o escribe la tuya.
         </p>
       )}
 

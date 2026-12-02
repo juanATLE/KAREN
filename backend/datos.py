@@ -50,8 +50,16 @@ def get_unifilar() -> dict:
 
 
 def get_perfil(tablero_id: str, mes: str | None = None) -> dict:
-    data = mock("perfil_TF-AA")  # mismo perfil de ejemplo para cualquier tablero
+    """Perfil real (data/perfiles.json, pipeline/08_perfiles.py). Si el nodo no
+    tiene medidor o el archivo no existe, devuelve el perfil de ejemplo con mock=true."""
+    ruta = DATOS / "perfiles.json"
+    if ruta.exists():
+        perfiles = json.loads(ruta.read_text(encoding="utf-8"))
+        if tablero_id in perfiles:
+            return perfiles[tablero_id]
+    data = mock("perfil_TF-AA")
     data["tablero_id"] = tablero_id
+    data["mock"] = True
     return data
 
 
