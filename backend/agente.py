@@ -11,12 +11,15 @@ Guardas:
   se responde desde mocks/chat_respaldo.json para las preguntas sugeridas.
 """
 import json
+import logging
 import os
 import re
 
 import httpx
 
 import datos
+
+logger = logging.getLogger("agente")
 
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
@@ -210,6 +213,7 @@ def responder(mensaje: str, historial: list[dict]) -> dict:
 
         return {"mock": False, "respuesta": respuesta, "herramientas_usadas": herramientas, "referencias": referencias}
     except Exception:
+        logger.exception("Fallo la llamada al LLM (%s, modelo %s)", LLM_BASE_URL, LLM_MODEL)
         return _respaldo(mensaje, fallo=True)
 
 
