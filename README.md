@@ -27,8 +27,8 @@ specs/
   05-plan.md          roles, tareas paralelas, hitos
 contracts/openapi.yaml  contrato API (fuente de verdad)
 mocks/*.json            respuestas de ejemplo válidas según el contrato
-backend/                FastAPI — hoy sirve mocks, mañana datos reales
-frontend/               web (React + Vite sugerido)
+backend/                
+frontend/               
 ```
 
 ## Arrancar
