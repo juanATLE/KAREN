@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { get, put, subir } from "../../api";
+import { IconBasura } from "../../icons";
 import type { CamposRecibo, ReciboExtraido, RecibosExtraidos } from "../../types";
 
 type Clave = keyof CamposRecibo;
@@ -18,9 +19,9 @@ const CAMPOS: { clave: Clave; etiqueta: string; ayuda?: string; texto?: boolean;
 ];
 
 const ORIGEN: Record<string, string> = {
-  plantilla_kallpa: "Leído exacto (formato Kallpa)",
-  ia: "Leído con IA — revisa",
-  manual: "Para completar a mano",
+  plantilla_kallpa: "Exacto · Kallpa",
+  ia: "IA · revisa",
+  manual: "A mano",
 };
 
 type Fila = Omit<ReciboExtraido, "campos"> & { valores: Record<string, string> };
@@ -70,11 +71,11 @@ export function PasoRecibos({ tiendaId, onSiguiente }: { tiendaId: string; onSig
     }
   }
 
-  async function guardar(seguir: boolean) {
+  async function guardar(seguir: boolean, lista: Fila[] = filas) {
     setOcupado("Guardando…");
     setError(null);
     try {
-      const r = await put<RecibosExtraidos>(`/tiendas/${tiendaId}/recibos`, { recibos: filas.map(aRecibo) });
+      const r = await put<RecibosExtraidos>(`/tiendas/${tiendaId}/recibos`, { recibos: lista.map(aRecibo) });
       setFilas(r.recibos.map(aFila));
       setCambios(false);
       if (seguir && r.recibos.length > 0 && r.recibos.every((x) => x.faltantes.length === 0)) onSiguiente();
@@ -93,66 +94,105 @@ export function PasoRecibos({ tiendaId, onSiguiente }: { tiendaId: string; onSig
   function agregarManual() {
     const valores: Record<string, string> = {};
     for (const c of CAMPOS) valores[c.clave] = "";
-    setFilas((fs) => [...fs, { archivo: `manual-${fs.length + 1}`, origen: "manual", avisos: [], faltantes: [], valores }]);
+    setFilas((fs) => [...fs, { archivo: `manual-${Date.now()}` /* único aunque se hayan quitado otros */, origen: "manual", avisos: [], faltantes: [], valores }]);
     setCambios(true);
   }
 
+  function quitar(i: number) {
+    const f = filas[i];
+    if (!confirm(`¿Quitar el recibo ${f.valores.mes || f.archivo}? Se borra también su PDF.`)) return;
+    guardar(false, filas.filter((_, j) => j !== i));
+  }
+
+  function quitarTodos() {
+    if (!confirm(`¿Quitar los ${filas.length} recibos? Se borran también sus PDF.`)) return;
+    guardar(false, []);
+  }
+
   const bloqueantes = filas.filter((f) => f.faltantes.length > 0).length;
+  const principales = CAMPOS.filter((c) => c.obligatorio);
+  const extra = CAMPOS.filter((c) => !c.obligatorio);
+
+  const campo = (f: Fila, i: number) => (c: (typeof CAMPOS)[number]) => (
+    <label key={c.clave} className={f.faltantes.includes(c.clave) ? "falta" : undefined}>
+      <span>
+        {c.etiqueta}
+        {c.obligatorio && <span className="obligatorio"> *</span>}
+      </span>
+      <input
+        value={f.valores[c.clave]}
+        inputMode={c.texto ? "text" : "decimal"}
+        placeholder={c.ayuda ?? ""}
+        onChange={(e) => editar(i, c.clave, e.target.value)}
+      />
+    </label>
+  );
 
   return (
     <div className="paso">
-      <h2>Sube tus recibos de luz</h2>
-      <p className="paso-ayuda">
-        Mientras más meses, mejor (ideal: 6 o más). KAREN lee cada PDF y te muestra lo que entendió:{" "}
-        <strong>revísalo contra el recibo</strong> antes de seguir.
-      </p>
+      <h2>Tus recibos de luz</h2>
+      <p className="paso-ayuda">Ideal: 6 meses o más. Revisa lo que KAREN leyó antes de seguir.</p>
 
       <label className={`zona-carga${ocupado ? " ocupada" : ""}`}>
         <input type="file" accept="application/pdf,.pdf" multiple disabled={!!ocupado} onChange={(e) => cargar(e.target.files)} />
-        <strong>{ocupado ?? "Elige o arrastra los PDF de tus recibos"}</strong>
-        <small>Recibos con formato conocido se leen exacto; los demás, con IA.</small>
+        <strong>{ocupado ?? "Arrastra o elige tus PDF"}</strong>
       </label>
 
       {error && <p className="paso-error">{error}</p>}
 
+      {filas.length > 0 && (
+        <div className="recibos-barra">
+          <span>
+            {filas.length} recibo{filas.length > 1 ? "s" : ""}
+            {bloqueantes > 0 && <span className="texto-aviso"> · {bloqueantes} por completar</span>}
+          </span>
+          <button className="boton-quitar-todos" onClick={quitarTodos} disabled={!!ocupado}>
+            <IconBasura width={16} height={16} /> Quitar todos
+          </button>
+        </div>
+      )}
+
       <div className="recibos-lista">
-        {filas.map((f, i) => (
-          <article key={f.archivo} className={`recibo-tarjeta${f.faltantes.length ? " incompleto" : ""}`}>
-            <header>
-              <strong>{f.valores.mes || "Mes sin identificar"}</strong>
-              <span className={`origen origen-${f.origen}`}>{ORIGEN[f.origen]}</span>
-              <small>{f.archivo}</small>
-            </header>
-            <div className="recibo-campos">
-              {CAMPOS.map((c) => (
-                <label key={c.clave} className={f.faltantes.includes(c.clave) ? "falta" : undefined}>
-                  <span>
-                    {c.etiqueta}
-                    {c.obligatorio && <span className="obligatorio"> *</span>}
-                  </span>
-                  <input
-                    value={f.valores[c.clave]}
-                    inputMode={c.texto ? "text" : "decimal"}
-                    placeholder={c.ayuda ?? ""}
-                    onChange={(e) => editar(i, c.clave, e.target.value)}
-                  />
-                </label>
-              ))}
-            </div>
-            {f.avisos.length > 0 && (
-              <ul className="recibo-avisos">
-                {f.avisos.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            )}
-          </article>
-        ))}
+        {filas.map((f, i) => {
+          const extraConDato = extra.filter((c) => f.valores[c.clave] !== "").length;
+          return (
+            <article key={f.archivo} className={`recibo-tarjeta${f.faltantes.length ? " incompleto" : ""}`}>
+              <header>
+                <strong className="recibo-mes">{f.valores.mes || "¿Mes?"}</strong>
+                <span className={`origen origen-${f.origen}`}>{ORIGEN[f.origen]}</span>
+                <small title={f.archivo}>{f.archivo}</small>
+                <button
+                  className="recibo-quitar"
+                  onClick={() => quitar(i)}
+                  disabled={!!ocupado}
+                  aria-label={`Quitar recibo ${f.valores.mes || f.archivo}`}
+                  title="Quitar este recibo"
+                >
+                  <IconBasura width={17} height={17} />
+                </button>
+              </header>
+              <div className="recibo-campos">{principales.map(campo(f, i))}</div>
+              <details className="recibo-mas">
+                <summary>
+                  Más datos <span>({extraConDato}/{extra.length})</span>
+                </summary>
+                <div className="recibo-campos">{extra.map(campo(f, i))}</div>
+              </details>
+              {f.avisos.length > 0 && (
+                <ul className="recibo-avisos">
+                  {f.avisos.map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })}
       </div>
 
       <div className="paso-acciones">
         <button className="button-secundario" onClick={agregarManual} disabled={!!ocupado}>
-          Agregar un mes a mano
+          + Mes a mano
         </button>
         {cambios && (
           <button className="button-secundario" onClick={() => guardar(false)} disabled={!!ocupado}>

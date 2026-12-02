@@ -29,7 +29,7 @@ export const ESTADO_COLORES: Record<Estado, { anillo: string | null; distintivo:
   rojo: { anillo: "#E24B4A", distintivo: "#E24B4A", textoDistintivo: "#3A0A0A", simbolo: "!", nombre: "Ahorro alto" },
   amarillo: { anillo: "#EF9F27", distintivo: "#EF9F27", textoDistintivo: "#412402", simbolo: "!", nombre: "Revisar" },
   verde: { anillo: null, distintivo: "#97C459", textoDistintivo: "#173404", simbolo: "✓", nombre: "Normal" },
-  gris: { anillo: null, distintivo: "#888780", textoDistintivo: "#2B2A27", simbolo: "?", nombre: "Sin datos" },
+  gris: { anillo: null, distintivo: "#888780", textoDistintivo: "#2B2A27", simbolo: "?", nombre: "Sin medidor propio" },
 };
 
 export function colorCategoria(categoria: Categoria | null): { relleno: string; borde: string; nombre: string } {

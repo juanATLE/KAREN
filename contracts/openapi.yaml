@@ -157,6 +157,15 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: "#/components/schemas/Tienda" } } }
         "404": { description: No existe }
+    delete:
+      summary: Elimina una tienda y todos sus archivos (recibos, CSV, resultados)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Eliminada }
+        "403": { description: La demo no se puede eliminar }
+        "404": { description: No existe }
+        "409": { description: Se está analizando; reintentar al terminar }
 
   /tiendas/{id}/recibos:
     get:
@@ -185,6 +194,9 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/RecibosExtraidos" } } }
     put:
       summary: Paso 2 · guarda los recibos revisados por la persona
+      description: >
+        Reemplaza la lista completa. Un recibo que ya no viene en la lista se elimina,
+        junto con su PDF guardado (así la persona puede quitar recibos equivocados).
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -450,7 +462,11 @@ components:
         parametros:
           type: object
           additionalProperties: true
-          example: { tablero_id: TF-AA, reduccion_pct: 30 }
+          description: >
+            reducir_pico_19h → reduccion_pct (5–50, base 25); apagar_noche → apagado_pct (10–90, base 70);
+            instalar_condensadores → eficacia_pct (50–100, base 100). Se calcula escalando el hallazgo real
+            (H1, H3, H2) de la tienda; 404 si la tienda no tiene ese hallazgo.
+          example: { reduccion_pct: 30 }
 
     SimularResponse:
       type: object
@@ -461,6 +477,10 @@ components:
         ahorro_anual_soles: { type: number }
         explicacion: { type: string }
         supuestos: { type: array, items: { type: string } }
+        parametros_usados:
+          type: object
+          additionalProperties: { type: number }
+          description: "parámetro aplicado tras acotarlo a su rango (p. ej. reduccion_pct 5–50)"
 
     ChatRequest:
       type: object
@@ -592,6 +612,9 @@ components:
         punto: { type: ["string", "null"], description: "columna Punto de Medicion del CSV" }
         incluir: { type: boolean, description: "false = medidor duplicado o irrelevante, se ignora" }
         factor_kw: { type: ["number", "null"] }
+        categoria_ia:
+          type: boolean
+          description: "true si la categoría la propuso la IA (el nombre del medidor no calzó con ninguna regla)"
 
     Mapa:
       type: object

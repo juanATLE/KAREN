@@ -1,8 +1,12 @@
 """Paso 4 · Mapa de la tienda: propuesta desde el CSV, validacion y utilidades
 de arbol que usa el motor (nodos efectivos, niveles, medidores de nivel alto).
 """
+import json
+import logging
 import re
 import unicodedata
+
+logger = logging.getLogger("karen.mapa")
 
 RAIZ_ID = "ENTRADA"
 
@@ -107,6 +111,51 @@ def proponer(medidores: list[dict]) -> dict:
                 "factor_kw": m["factor_kw"],
             })
     return {"propuesto": True, "nodos": nodos}
+
+
+CATEGORIAS = ["climatizacion", "iluminacion", "tomacorrientes", "agua", "emergencia", "ventilacion"]
+
+PROMPT_MAPA = """Eres ingeniera electricista en Perú. Te doy medidores de una tienda tal como los
+nombró el instalador (tablero y punto de medición, a veces con siglas). Para cada uno decide qué uso
+alimenta y responde SOLO este JSON:
+{"medidores": [{"id": "...", "categoria": "climatizacion|iluminacion|tomacorrientes|agua|emergencia|ventilacion" o null,
+                "nombre_simple": "nombre corto en español que entienda un gerente"}]}
+Pistas: chiller/UMA/FCU/VRF/split = climatizacion; alumbrado/TD-A/luminarias = iluminacion;
+bombas/cisterna = agua; extractores/inyectores = ventilacion; UPS/grupo/TGE = emergencia.
+Si no estás segura, categoria null. No inventes medidores."""
+
+
+def completar_con_ia(propuesta: dict, llamar) -> int:
+    """Clasifica con IA los medidores hoja que las reglas no reconocieron.
+
+    Solo toca hojas medidas: un tablero con hijos queda sin categoría a propósito
+    (es mixto; ver medidores_por_categoria). `llamar(texto, sistema)` es el LLM
+    en modo JSON (inyectado para poder probar sin red). Devuelve cuántos clasificó;
+    si la IA falla, la propuesta queda como estaba."""
+    con_hijos = {n["padre"] for n in propuesta["nodos"]}
+    pendientes = {n["id"]: n for n in propuesta["nodos"]
+                  if medido(n) and n["categoria"] is None and n["id"] not in con_hijos}
+    if not pendientes:
+        return 0
+    entrada = json.dumps([{"id": i, "tablero": n["tablero"], "punto": n["punto"]} for i, n in pendientes.items()],
+                         ensure_ascii=False)
+    try:
+        respuesta = llamar(entrada, PROMPT_MAPA)
+    except Exception:
+        logger.warning("No se pudo clasificar medidores con IA; quedan para la persona", exc_info=True)
+        return 0
+    n_ok = 0
+    for x in respuesta.get("medidores", []) if isinstance(respuesta, dict) else []:
+        nodo = pendientes.get(x.get("id"))
+        if nodo is None or x.get("categoria") not in CATEGORIAS:
+            continue
+        nodo["categoria"] = x["categoria"]
+        nodo["categoria_ia"] = True
+        simple = (x.get("nombre_simple") or "").strip()
+        if simple and nodo["nombre_simple"] == nodo["nombre"].strip():  # no pisa un nombre ya mejorado por regla
+            nodo["nombre_simple"] = simple[:60]
+        n_ok += 1
+    return n_ok
 
 
 class MapaInvalido(Exception):

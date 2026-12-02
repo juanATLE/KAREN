@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -67,21 +67,51 @@ export const IconChat = (p: IconProps) =>
 export const IconHoja = (p: IconProps) =>
   base(<path d="M5 19c8 0 13.5-5.5 13.5-13.5C10.5 5.5 5 11 5 19Zm0 0c0-4 2-7 5.5-9" />, p);
 
-/** KAREN: un nodo de red con un rayo al centro. */
+/** KAREN (trazo, para usar dentro de texto): la K cuyos brazos forman un rayo. */
 export const IconKaren = (p: IconProps) =>
   base(
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M13 6.5 9 12.5h3.2L11 17.5l4-6h-3.2z" />
+      <path d="M6.5 4.5v15" />
+      <path d="M17.5 4.5 12.6 10.6h3.6l2.8 8.9-7.6-7.4H8.4" />
     </>,
     p,
   );
+
+/** Logo de KAREN: K + rayo sobre un cuadro con degradado. El mismo dibujo está en public/favicon.svg. */
+export function LogoKaren({ size = 36, title }: { size?: number; title?: string }) {
+  const id = "karen-g" + useId().replace(/[^a-zA-Z0-9_-]/g, ""); // los ":" de useId rompen url(#...)
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
+      {title && <title>{title}</title>}
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6ff2c6" />
+          <stop offset="0.55" stopColor="#1fb487" />
+          <stop offset="1" stopColor="#0b6b53" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="12" fill={`url(#${id})`} />
+      <rect x="10" y="9" width="4.6" height="22" rx="2.1" fill="#fff" />
+      <path d="M23.2 8h7.3l-7 9.4h5.6L32 33 20.4 21.4h-4.2z" fill="#fff" stroke="#fff" strokeWidth="0.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export const IconFlecha = (p: IconProps) => base(<path d="M5 12h14M13 6l6 6-6 6" />, p);
 
 export const IconEnviar =(p: IconProps) => base(<path d="M4 20 20 12 4 4l2 7 10 1-10 1z" />, p);
 
-export const IconCerrar = (p: IconProps) => base(<path d="M6 6l12 12M18 6 6 18" />, p);
+export const IconBasura = (p: IconProps) =>
+  base(
+    <>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7" />
+      <path d="M6.5 7l1 12.5h9l1-12.5" />
+      <path d="M10.2 10.5v6M13.8 10.5v6" />
+    </>,
+    p,
+  );
+
+export const IconCerrar =(p: IconProps) => base(<path d="M6 6l12 12M18 6 6 18" />, p);
 
 /** Iconos por categoria de hallazgo (contracts/openapi.yaml#Hallazgo.categoria). */
 const porCategoria: Record<string, (p: IconProps) => React.ReactElement> = {

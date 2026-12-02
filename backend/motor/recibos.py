@@ -91,7 +91,8 @@ números sin separador de miles, con punto decimal):
 No inventes valores. Si dudas, null."""
 
 
-def _llamar_llm(texto: str) -> dict:
+def _llamar_llm(texto: str, sistema: str = PROMPT_IA) -> dict:
+    """LLM en modo JSON (temperatura 0). También lo usa mapa.py para clasificar medidores."""
     clave = os.environ.get("LLM_API_KEY", "")
     if not clave:
         raise RuntimeError("Sin LLM_API_KEY")
@@ -105,7 +106,7 @@ def _llamar_llm(texto: str) -> dict:
             "temperature": 0,
             "response_format": {"type": "json_object"},
             "messages": [
-                {"role": "system", "content": PROMPT_IA},
+                {"role": "system", "content": sistema},
                 {"role": "user", "content": texto},
             ],
         },

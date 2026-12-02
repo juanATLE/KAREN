@@ -71,6 +71,11 @@ def procesar(tid: str) -> None:
             _en_curso.discard(tid)
 
 
+def en_curso(tid: str) -> bool:
+    with _lock:
+        return tid in _en_curso
+
+
 def lanzar(tid: str) -> dict:
     verificar(tid)
     with _lock:

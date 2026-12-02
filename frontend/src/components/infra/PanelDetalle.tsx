@@ -12,7 +12,7 @@ const FRASE_ESTADO: Record<string, string> = {
   rojo: "Este punto tiene un ahorro importante sin aprovechar.",
   amarillo: "Vale la pena revisar este punto pronto.",
   verde: "Este punto está funcionando con normalidad.",
-  gris: "Todavía no tenemos suficientes datos de este punto.",
+  gris: "No tiene medidor propio: su gasto se calcula con lo que cuelga de él.",
 };
 
 export function PanelDetalle({ nodo, onCerrar }: { nodo: NodoPos; onCerrar: () => void }) {

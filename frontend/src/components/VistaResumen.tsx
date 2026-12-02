@@ -1,18 +1,27 @@
 import { useApi } from "../useApi";
 import type { HallazgosResponse, Resumen } from "../types";
-import { IconFlecha, IconKaren, IconRecibo, IconTienda } from "../icons";
 import { Cargando, ErrorVista, MockBadge, Vacio } from "./EstadoVista";
 import { HallazgoCard } from "./HallazgoCard";
 
-function formatSoles(n: number) {
-  return `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
+const mil = (n: number) => Math.round(n / 1000).toLocaleString("es-PE");
+const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
+
+/** Onda de corriente alterna decorativa del encabezado. */
+function Onda() {
+  const puntos = Array.from({ length: 121 }, (_, i) => {
+    const x = i * 5;
+    const y = 60 + Math.sin(i / 6.5) * 26 * (0.45 + 0.55 * Math.sin(i / 38));
+    return `${x},${y.toFixed(1)}`;
+  }).join(" ");
+  return (
+    <svg className="hero-onda" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden>
+      <polyline points={puntos} />
+      <polyline points={puntos} transform="translate(0 14)" />
+    </svg>
+  );
 }
 
-function formatMiles(n: number) {
-  return `S/ ${(n / 1000).toLocaleString("es-PE", { maximumFractionDigits: 1 })} mil`;
-}
-
-export function VistaResumen({ onNavegar }: { onNavegar: (pestana: "unifilar" | "recibo") => void }) {
+export function VistaResumen() {
   const resumen = useApi<Resumen>("/resumen");
   const hallazgos = useApi<HallazgosResponse>("/hallazgos");
 
@@ -21,124 +30,66 @@ export function VistaResumen({ onNavegar }: { onNavegar: (pestana: "unifilar" | 
   if (hallazgos.tipo === "error") return <ErrorVista mensaje={hallazgos.mensaje} />;
 
   const r = resumen.datos;
-  const lista = [...hallazgos.datos.hallazgos].sort((a, b) => {
-    const pa = a.ahorro_anual_soles?.max ?? -1;
-    const pb = b.ahorro_anual_soles?.max ?? -1;
-    return pb - pa;
-  });
-
+  const lista = [...hallazgos.datos.hallazgos].sort(
+    (a, b) => (b.ahorro_anual_soles?.max ?? -1) - (a.ahorro_anual_soles?.max ?? -1),
+  );
   if (lista.length === 0) return <Vacio mensaje="Todavía no hay hallazgos para esta tienda." />;
 
   const urgentes = lista.filter((h) => h.severidad === "alta").length;
-  const ahorroMesMin = r.ahorro_anual_soles.min / 12;
-  const ahorroMesMax = r.ahorro_anual_soles.max / 12;
+  const escala = Math.max(1, ...lista.map((h) => h.ahorro_anual_soles?.max ?? 0));
+  const variacion = r.variacion_gasto_pct;
 
   return (
-    <section>
-      <header className="resumen-hero">
-        <div className="karen-saludo">
-          <span className="karen-avatar">
-            <IconKaren width={26} height={26} />
-          </span>
-          <div>
-            <p className="karen-hola">
-              Hola, soy <strong>KAREN</strong>
-              <MockBadge mock={r.mock} />
-            </p>
-            <p className="karen-sigla">Kernel de Análisis de Redes Eléctricas y Negocio</p>
-          </div>
+    <section className="resumen">
+      <header className="hero">
+        <Onda />
+        <div className="hero-principal">
+          <p className="hero-contexto">
+            {r.tienda} · {r.periodo} <MockBadge mock={r.mock} />
+          </p>
+          <h1 title={`${soles(r.ahorro_anual_soles.min)} – ${soles(r.ahorro_anual_soles.max)} al año`}>
+            <span className="hero-etiqueta">Puedes ahorrar</span>
+            <span className="hero-monto">
+              S/ {mil(r.ahorro_anual_soles.min)}–{mil(r.ahorro_anual_soles.max)} mil
+            </span>
+            <span className="hero-etiqueta">al año</span>
+          </h1>
+          {r.mensaje_principal && <p className="hero-mensaje">{r.mensaje_principal}</p>}
         </div>
 
-        <p className="resumen-subtitulo">
-          Revisé los recibos y el consumo de {r.tienda} · {r.periodo}
-        </p>
-        <h1 className="resumen-numero">
-          Tu tienda puede ahorrar
-          <br />
-          <span className="resumen-numero-cifra">
-            {formatSoles(r.ahorro_anual_soles.min)}–{formatSoles(r.ahorro_anual_soles.max)}
-          </span>{" "}
-          al año
-        </h1>
-        {r.mensaje_principal && <p className="resumen-mensaje">{r.mensaje_principal}</p>}
+        <dl className="hero-datos">
+          <div>
+            <dt>Gasto al mes</dt>
+            <dd>S/ {mil(r.gasto_mensual_promedio_soles)} mil</dd>
+          </div>
+          {variacion != null && (
+            <div className={variacion > 0 ? "malo" : "bueno"}>
+              <dt>Recibo vs. 1.er mes</dt>
+              <dd>
+                {variacion > 0 ? "▲ +" : "▼ −"}
+                {Math.abs(variacion).toFixed(0)}%
+              </dd>
+            </div>
+          )}
+          <div className={urgentes > 0 ? "malo" : undefined}>
+            <dt>Urgentes</dt>
+            <dd>
+              {urgentes}
+              <small> de {lista.length}</small>
+            </dd>
+          </div>
+        </dl>
       </header>
 
-      <div className="kpi-fila">
-        <div className="kpi">
-          <span className="kpi-etiqueta">Gastas al mes</span>
-          <span className="kpi-valor">{formatSoles(r.gasto_mensual_promedio_soles)}</span>
-          <span className="kpi-nota">promedio del periodo</span>
-        </div>
-        {r.variacion_gasto_pct != null && (
-          <div className={`kpi${r.variacion_gasto_pct > 0 ? " kpi-alerta" : ""}`}>
-            <span className="kpi-etiqueta">Tu recibo</span>
-            <span className="kpi-valor">
-              {r.variacion_gasto_pct > 0 ? "+" : "−"}
-              {Math.abs(r.variacion_gasto_pct).toFixed(0)}%
-            </span>
-            <span className="kpi-nota">{r.variacion_gasto_pct > 0 ? "subió" : "bajó"} desde el primer mes</span>
-          </div>
-        )}
-        <div className={`kpi${urgentes > 0 ? " kpi-alerta" : ""}`}>
-          <span className="kpi-etiqueta">Urgentes</span>
-          <span className="kpi-valor">{urgentes}</span>
-          <span className="kpi-nota">de {lista.length} puntos detectados</span>
-        </div>
-        <div className="kpi kpi-bueno">
-          <span className="kpi-etiqueta">Podrías ahorrar al mes</span>
-          <span className="kpi-valor">
-            {formatMiles(ahorroMesMin)}–{formatMiles(ahorroMesMax).replace("S/ ", "")}
-          </span>
-          <span className="kpi-nota">si aplicas todo</span>
-        </div>
+      <div className="prioridades-cabecera">
+        <h2>Tus prioridades</h2>
+        <span>Toca una para ver el porqué y el gráfico</span>
       </div>
-
-      <div className="ruta">
-        <p className="ruta-titulo">Cómo usar KAREN</p>
-        <ol className="ruta-pasos">
-          <li>
-            <a href="#prioridades" className="ruta-paso">
-              <span className="ruta-num">1</span>
-              <span>
-                <strong>Revisa tus prioridades</strong>
-                <small>Lo que más ahorra, primero</small>
-              </span>
-            </a>
-          </li>
-          <li>
-            <button className="ruta-paso" onClick={() => onNavegar("unifilar")}>
-              <span className="ruta-num">2</span>
-              <IconTienda />
-              <span>
-                <strong>Mira dónde se gasta</strong>
-                <small>El mapa eléctrico de tu tienda</small>
-              </span>
-              <IconFlecha className="ruta-flecha" />
-            </button>
-          </li>
-          <li>
-            <button className="ruta-paso" onClick={() => onNavegar("recibo")}>
-              <span className="ruta-num">3</span>
-              <IconRecibo />
-              <span>
-                <strong>Entiende tu recibo</strong>
-                <small>Por qué subió y qué controlas</small>
-              </span>
-              <IconFlecha className="ruta-flecha" />
-            </button>
-          </li>
-        </ol>
-        <p className="ruta-chat">¿Dudas con algún término? Pregúntame en el chat de la derecha.</p>
-      </div>
-
-      <h2 className="resumen-seccion-titulo" id="prioridades">
-        Tus prioridades · empieza por la primera
-      </h2>
-      <div className="hallazgo-lista">
+      <ol className="prioridades">
         {lista.map((h, i) => (
-          <HallazgoCard key={h.id} hallazgo={h} destacado={i === 0} />
+          <HallazgoCard key={h.id} hallazgo={h} rank={i + 1} escala={escala} />
         ))}
-      </div>
+      </ol>
     </section>
   );
 }

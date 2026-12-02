@@ -73,6 +73,11 @@ export async function put<T>(path: string, body: unknown): Promise<T> {
   return leer<T>(r, path);
 }
 
+export async function borrar(path: string): Promise<void> {
+  const r = await fetch(`${BASE}${path}`, { method: "DELETE" });
+  if (r.status !== 204) await leer(r, path); // lanza ApiError con el detalle del backend
+}
+
 export async function subir<T>(path: string, campo: string, archivos: File[]): Promise<T> {
   const form = new FormData();
   for (const a of archivos) form.append(campo, a);

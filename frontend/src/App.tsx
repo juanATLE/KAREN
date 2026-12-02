@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./multitienda.css";
-import { TIENDA_DEMO, get, setTiendaActual } from "./api";
+import { TIENDA_DEMO, borrar, get, setTiendaActual } from "./api";
 import { Chat } from "./components/Chat";
 import { AsistenteTienda } from "./components/nueva/AsistenteTienda";
 import { VistaRecibo } from "./components/VistaRecibo";
 import { VistaResumen } from "./components/VistaResumen";
 import { VistaUnifilar } from "./components/VistaUnifilar";
-import { IconKaren, IconRecibo, IconResumen, IconTienda } from "./icons";
+import { IconBasura, IconRecibo, IconResumen, IconTienda, LogoKaren } from "./icons";
 import type { Tienda } from "./types";
 
 const PESTANAS = [
@@ -55,14 +55,27 @@ function App() {
   }
 
   const enAsistente = asistente !== null;
+  // Tienda que se está viendo o editando; la demo nunca se puede eliminar.
+  const actual = enAsistente ? asistente : tienda;
+  const eliminable = !!actual && actual !== TIENDA_DEMO;
+
+  async function eliminar() {
+    if (!actual || actual === TIENDA_DEMO) return;
+    const nombre = tiendas.find((t) => t.id === actual)?.config.nombre ?? actual;
+    if (!confirm(`¿Eliminar la tienda «${nombre}»?\n\nSe borran sus recibos, su CSV y su análisis. No se puede deshacer.`)) return;
+    try {
+      await borrar(`/tiendas/${actual}`);
+      abrir(TIENDA_DEMO);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
 
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="app-marca">
-          <span className="app-logo">
-            <IconKaren />
-          </span>
+          <LogoKaren size={38} title="KAREN · Kernel de Análisis de Redes Eléctricas y Negocio" />
           <span className="app-titulo-bloque">
             <span className="app-titulo">KAREN</span>
             <span className="app-subtitulo">Tu asesora de energía</span>
@@ -80,6 +93,17 @@ function App() {
             ))}
             <option value={NUEVA}>＋ Agregar una tienda…</option>
           </select>
+          {eliminable && (
+            <button
+              type="button"
+              className="boton-eliminar-tienda"
+              onClick={eliminar}
+              title="Eliminar esta tienda"
+              aria-label="Eliminar esta tienda"
+            >
+              <IconBasura width={17} height={17} />
+            </button>
+          )}
         </label>
 
         {!enAsistente && (
@@ -112,7 +136,7 @@ function App() {
           />
         ) : (
           <div key={tienda}>
-            {pestana === "resumen" && <VistaResumen onNavegar={setPestana} />}
+            {pestana === "resumen" && <VistaResumen />}
             {pestana === "unifilar" && <VistaUnifilar />}
             {pestana === "recibo" && <VistaRecibo />}
           </div>

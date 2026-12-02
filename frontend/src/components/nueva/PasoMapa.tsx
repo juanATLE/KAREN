@@ -166,16 +166,28 @@ export function PasoMapa({ tiendaId, onSiguiente }: { tiendaId: string; onSiguie
                     {esRaiz ? (
                       "—"
                     ) : (
-                      <select
-                        value={n.categoria ?? ""}
-                        onChange={(e) => cambiar(n.id, { categoria: (e.target.value || null) as MapaNodo["categoria"] })}
-                      >
-                        {CATEGORIAS.map((c) => (
-                          <option key={c.valor ?? ""} value={c.valor ?? ""}>
-                            {c.nombre}
-                          </option>
-                        ))}
-                      </select>
+                      <span className="mapa-categoria">
+                        <select
+                          value={n.categoria ?? ""}
+                          onChange={(e) =>
+                            cambiar(n.id, {
+                              categoria: (e.target.value || null) as MapaNodo["categoria"],
+                              categoria_ia: false, // la persona la eligió: ya no es sugerencia de la IA
+                            })
+                          }
+                        >
+                          {CATEGORIAS.map((c) => (
+                            <option key={c.valor ?? ""} value={c.valor ?? ""}>
+                              {c.nombre}
+                            </option>
+                          ))}
+                        </select>
+                        {n.categoria_ia && (
+                          <span className="origen origen-ia" title="KAREN la dedujo del nombre del medidor: revísala">
+                            IA
+                          </span>
+                        )}
+                      </span>
                     )}
                   </td>
                   <td>

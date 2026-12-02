@@ -78,7 +78,7 @@ class SimularRequest(BaseModel):
 
 @app.post("/api/simular")
 def simular(req: SimularRequest, tienda: str | None = TiendaQ):
-    return datos.get_simular(req.accion, req.parametros, tienda)
+    return _servir(datos.get_simular, req.accion, req.parametros, tienda)
 
 
 class ChatRequest(BaseModel):
@@ -140,6 +140,14 @@ def ver_tienda(tid: str):
         raise HTTPException(404, "Tienda no existe")
 
 
+@app.delete("/api/tiendas/{tid}", status_code=204)
+def eliminar_tienda(tid: str):
+    _tienda_editable(tid)  # 404 si no existe, 403 si es la demo
+    if procesar.en_curso(tid):
+        raise HTTPException(409, "La tienda se está analizando; espera a que termine para eliminarla")
+    almacen.eliminar(tid)
+
+
 def _limpiar(r: dict) -> dict:
     return {k: v for k, v in r.items() if not k.startswith("_")}
 
@@ -198,6 +206,13 @@ def guardar_recibos(tid: str, body: RecibosEditados):
     validados = recibos.validar(lista)
     validados.sort(key=lambda r: r["campos"].get("mes") or "9999")
     almacen.escribir(tid, "recibos.json", {"recibos": validados})
+    # Un recibo quitado de la lista se elimina también del disco (su PDF).
+    conservar = {r["archivo"] for r in validados}
+    carpeta = almacen.carpeta(tid) / "recibos"
+    if carpeta.is_dir():
+        for pdf in carpeta.glob("*.pdf"):
+            if pdf.name not in conservar:
+                pdf.unlink(missing_ok=True)
     return {"recibos": validados}
 
 
@@ -228,6 +243,7 @@ def subir_consumo(tid: str, archivo: UploadFile = File(...)):
     almacen.escribir(tid, "consumo_preview.json", prev)
     # El CSV cambio: el mapa anterior puede no calzar con los medidores nuevos.
     (carpeta / "mapa.json").unlink(missing_ok=True)
+    (carpeta / "mapa_propuesta.json").unlink(missing_ok=True)
     return prev
 
 
@@ -237,10 +253,16 @@ def ver_mapa(tid: str):
     guardado = almacen.leer(tid, "mapa.json")
     if guardado:
         return guardado
+    propuesta = almacen.leer(tid, "mapa_propuesta.json")  # se calcula una vez por CSV (la IA cuesta)
+    if propuesta:
+        return propuesta
     prev = almacen.leer(tid, "consumo_preview.json")
     if prev is None:
         raise HTTPException(409, "Primero sube el CSV de consumo")
-    return mapa.proponer(prev["medidores"])
+    propuesta = mapa.proponer(prev["medidores"])
+    mapa.completar_con_ia(propuesta, recibos._llamar_llm)
+    almacen.escribir(tid, "mapa_propuesta.json", propuesta)
+    return propuesta
 
 
 class MapaNodo(BaseModel):
@@ -254,6 +276,7 @@ class MapaNodo(BaseModel):
     punto: str | None
     incluir: bool
     factor_kw: float | None = None
+    categoria_ia: bool = False
 
 
 class Mapa(BaseModel):

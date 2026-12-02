@@ -112,7 +112,7 @@ export function InfraGraph({ unifilar }: { unifilar: Unifilar }) {
         )}
       </div>
 
-      <Leyenda />
+      <Leyenda nodos={nodos} />
     </div>
   );
 }

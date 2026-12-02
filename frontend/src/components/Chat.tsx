@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { TIENDA_DEMO, getTiendaActual, post } from "../api";
 import type { ChatResponse } from "../types";
-import { IconChat, IconEnviar, IconKaren } from "../icons";
+import { IconChat, IconEnviar, LogoKaren } from "../icons";
 import { MockBadge } from "./EstadoVista";
 
 // En la demo se mantiene la pregunta exacta que tiene respuesta de respaldo
@@ -17,7 +17,19 @@ interface Mensaje {
   rol: "usuario" | "agente";
   texto: string;
   mock?: boolean;
+  herramientas?: string[];
 }
+
+// Lo que el agente consultó para responder: así se ve que cada cifra viene de los datos.
+const HERRAMIENTA: Record<string, string> = {
+  resumen: "Resumen",
+  hallazgos: "Prioridades",
+  hallazgo: "Hallazgo",
+  unifilar: "Mapa eléctrico",
+  perfil: "Consumo 24 h",
+  recibo: "Recibo",
+  simular: "Simulación",
+};
 
 export function Chat() {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -32,7 +44,10 @@ export function Chat() {
     try {
       const historial = mensajes.map((m) => ({ rol: m.rol, texto: m.texto }));
       const r = await post<ChatResponse>("/chat", { mensaje, historial, tienda: getTiendaActual() });
-      setMensajes((m) => [...m, { rol: "agente", texto: r.respuesta, mock: r.mock }]);
+      setMensajes((m) => [
+        ...m,
+        { rol: "agente", texto: r.respuesta, mock: r.mock, herramientas: [...new Set(r.herramientas_usadas ?? [])] },
+      ]);
     } catch {
       setMensajes((m) => [...m, { rol: "agente", texto: "No pudimos responder, reintenta." }]);
     } finally {
@@ -47,25 +62,30 @@ export function Chat() {
       </h3>
 
       {mensajes.length === 0 && (
-        <p className="chat-bienvenida">
-          <IconKaren /> Soy KAREN. Puedo explicarte tu recibo, qué significa cada gráfico, dónde ahorrar o cómo
-          funciona el mercado eléctrico. Prueba una pregunta o escribe la tuya.
-        </p>
+        <>
+          <p className="chat-bienvenida">
+            <LogoKaren size={22} /> ¿Qué quieres entender hoy?
+          </p>
+          <div className="chat-sugeridas">
+            {sugeridas().map((s) => (
+              <button key={s} className="chat-chip" onClick={() => enviar(s)} disabled={enviando}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </>
       )}
-
-      <div className="chat-sugeridas">
-        {sugeridas().map((s) => (
-          <button key={s} className="button-secundario" onClick={() => enviar(s)} disabled={enviando}>
-            {s}
-          </button>
-        ))}
-      </div>
       <div className="chat-mensajes">
         {mensajes.map((m, i) => (
-          <p key={i} className={`chat-mensaje chat-mensaje-${m.rol}`}>
+          <div key={i} className={`chat-mensaje chat-mensaje-${m.rol}`}>
             {m.rol === "agente" && <MockBadge mock={!!m.mock} />}
             {m.texto}
-          </p>
+            {m.herramientas && m.herramientas.length > 0 && (
+              <span className="chat-fuentes" title="Datos que KAREN consultó para responder">
+                Revisó: {m.herramientas.map((h) => HERRAMIENTA[h] ?? h).join(" · ")}
+              </span>
+            )}
+          </div>
         ))}
         {enviando && <p className="chat-mensaje chat-mensaje-agente chat-pensando">Pensando…</p>}
       </div>

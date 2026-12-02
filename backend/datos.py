@@ -92,9 +92,19 @@ def get_recibos(tienda: str | None = None) -> dict:
 
 def get_recibo(mes: str, tienda: str | None = None) -> dict:
     if _es_demo(tienda):
-        data = mock("recibo_2026-09")  # pendiente: desglose real de la demo
-        data["mes"] = mes
-        return data
+        # Recibos Kallpa reales extraídos por pipeline/01_recibos.py (lista con todos los campos).
+        ruta = DATOS / "recibos_detalle.json"
+        if not ruta.exists():
+            data = mock("recibo_2026-09")
+            if mes != data["mes"]:
+                raise NoEncontrado(f"No hay recibo de {mes}")
+            return data
+        from motor.plantillas import kallpa
+
+        for raw in json.loads(ruta.read_text(encoding="utf-8")):
+            if raw["mes"] == mes:
+                return kallpa.detalle(raw, almacen.DEMO_CONFIG["tc"])
+        raise NoEncontrado(f"No hay recibo de {mes}")
     detalle = real("recibos_detalle", tienda)
     if mes not in detalle:
         raise NoEncontrado(f"No hay recibo de {mes}")
@@ -102,4 +112,10 @@ def get_recibo(mes: str, tienda: str | None = None) -> dict:
 
 
 def get_simular(accion: str, parametros: dict | None = None, tienda: str | None = None) -> dict:
-    return mock("simular")
+    """Simulación con los hallazgos reales de la tienda (motor/simulador.py)."""
+    from motor import simulador
+
+    try:
+        return simulador.simular(accion, parametros, get_hallazgos(tienda)["hallazgos"])
+    except simulador.NoAplica as e:
+        raise NoEncontrado(str(e))

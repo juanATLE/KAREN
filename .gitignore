@@ -7,6 +7,10 @@ data/
 recibos/
 *.pdf
 
+# Presentación (LaTeX, imágenes y PDF): se comparte aparte, no va al repositorio
+docs/presentacion/
+*.tex
+
 # Claves (API del LLM)
 .env
 

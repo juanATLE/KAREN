@@ -16,6 +16,7 @@ Estructura de una tienda:
 """
 import json
 import re
+import shutil
 import unicodedata
 from pathlib import Path
 
@@ -88,6 +89,19 @@ def escribir(tienda_id: str, nombre: str, data) -> None:
     tmp = ruta.with_suffix(ruta.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(ruta)  # escritura atomica: el frontend nunca lee un JSON a medias
+
+
+def eliminar(tienda_id: str) -> None:
+    """Borra la carpeta de una tienda (recibos, CSV, resultados). Nunca la demo:
+    su carpeta es data/ completo. Se comprueba que la ruta quede dentro de
+    data/tiendas antes de borrar nada."""
+    if tienda_id in (None, "", DEMO_ID):
+        raise TiendaInvalida("La tienda demo no se puede eliminar")
+    raiz = raiz_tiendas().resolve()
+    ruta = carpeta(tienda_id).resolve()
+    if ruta.parent != raiz:
+        raise TiendaInvalida(f"Ruta fuera de las tiendas: {tienda_id!r}")
+    shutil.rmtree(ruta)
 
 
 def existe(tienda_id: str) -> bool:

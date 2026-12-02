@@ -22,7 +22,7 @@ obtiene el mismo resumen, mapa, recibo y chat.
 | Paso | Pantalla | Qué hace el backend |
 |---|---|---|
 | 1. Datos | Nombre, horario de atención, proveedor, tipo de cliente (libre/regulado), tipo de cambio | `POST /api/tiendas` crea `data/tiendas/<id>/config.json` |
-| 2. Recibos | Arrastrar PDFs → tabla editable por mes con avisos | `POST /api/tiendas/{id}/recibos` extrae; `PUT` guarda lo confirmado |
+| 2. Recibos | Arrastrar PDFs → tarjeta editable por mes con avisos; se puede quitar un recibo o todos | `POST /api/tiendas/{id}/recibos` extrae; `PUT` guarda lo confirmado (lo que no viene en la lista se borra, PDF incluido) |
 | 3. Consumo | Subir CSV → ver medidores detectados, unidad (kW/MW) y rango de fechas | `POST /api/tiendas/{id}/consumo` → parquet + vista previa |
 | 4. Mapa | Árbol propuesto: nombre simple, categoría, de quién depende, incluir/excluir | `GET /api/tiendas/{id}/mapa` propone; `PUT` guarda |
 | 5. Procesar | Barra de progreso → abre la tienda | `POST /api/tiendas/{id}/procesar`; `GET .../estado` |

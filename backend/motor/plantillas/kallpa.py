@@ -201,3 +201,27 @@ def a_campos(raw: dict, tc: float) -> dict:
             raw["precio_potencia_usd_kw"] * tc + raw["peaje_principal_precio_kw"] + raw["vad_hp_precio_kw"], 4),
         "reactiva_exceso_soles": raw["reactiva_exceso_soles"],
     }
+
+
+def detalle(raw: dict, tc: float) -> dict:
+    """Recibo Kallpa completo -> ReciboDetalle con los cargos reales agrupados
+    para el gerente. Las partidas suman exactamente total_soles: lo que no se
+    agrupa (IGV, fondos de ley) va a "Impuestos y fondos de ley"."""
+    g = lambda k: raw.get(k) or 0.0  # noqa: E731
+    cargos = [
+        ("Energía (HP + HFP)", "La energía que consumiste", g("importe_energia_usd") * tc, True),
+        ("Potencia HP + Peaje principal + VAD HP", "Pago por tu consumo en el pico de 7 pm",
+         g("importe_potencia_usd") * tc + g("peaje_principal_soles") + g("vad_hp_soles"), True),
+        ("Exceso de energía reactiva", "Cargo por mal uso de energía (reactiva)", g("reactiva_exceso_soles"), True),
+        ("Peajes secundarios + VAD HFP", "Uso de la red de distribución", g("peajes_secundarios_soles") + g("vad_hfp_soles"), False),
+        ("Alumbrado público + cargo fijo + mantenimiento", "Alumbrado público y cargos fijos",
+         g("alumbrado_soles") + g("cargo_fijo_soles") + g("cargo_mantenimiento_soles"), False),
+    ]
+    resto = g("total_soles") - sum(c[2] for c in cargos)
+    if resto > 0.5:
+        cargos.append(("IGV, LER, FISE y otros", "Impuestos y fondos de ley", resto, False))
+    return {
+        "mock": False, "mes": raw["mes"], "total_soles": raw["total_soles"],
+        "cargos": [{"concepto": a, "concepto_simple": b, "monto_soles": round(m, 2), "controlable": k,
+                    "asignacion": []} for a, b, m, k in cargos],
+    }

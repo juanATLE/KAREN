@@ -7,74 +7,81 @@ import { LecturaExperta } from "./LecturaExperta";
 import { lecturaHallazgo } from "../lecturas";
 
 const CONFIANZA_TEXTO: Record<string, string> = {
-  alta: "Dato directo del recibo",
-  media: "Cruce de recibo y consumo medido",
-  baja: "Depende de supuestos por confirmar",
+  alta: "dato directo del recibo",
+  media: "cruce de recibo y consumo medido",
+  baja: "depende de supuestos por confirmar",
 };
 
-function formatSoles(n: number) {
-  return `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
-}
+const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
+const mil = (n: number) => Math.round(n / 1000).toLocaleString("es-PE");
 
-export function HallazgoCard({ hallazgo, destacado = false }: { hallazgo: Hallazgo; destacado?: boolean }) {
+/**
+ * Una prioridad = una fila compacta (qué es, qué hacer, cuánto ahorra).
+ * Todo lo demás (explicación, gráfico, lectura técnica, supuestos) se despliega al hacer clic.
+ * `escala` = el mayor ahorro máximo de la lista, para que las barras sean comparables.
+ */
+export function HallazgoCard({ hallazgo, rank, escala }: { hallazgo: Hallazgo; rank: number; escala: number }) {
   const [abierto, setAbierto] = useState(false);
   const ahorro = hallazgo.ahorro_anual_soles;
+  const pct = (n: number) => `${Math.max(2, (n / escala) * 100)}%`;
 
   return (
-    <article className={`card hallazgo-card hallazgo-sev-${hallazgo.severidad}${destacado ? " hallazgo-destacado" : ""}`}>
-      <div className="hallazgo-icono">
-        <IconCategoria categoria={hallazgo.categoria} />
-      </div>
-
-      <div className="hallazgo-cuerpo">
-        <div className="hallazgo-header">
-          {destacado && <span className="hallazgo-prioridad">Prioridad 1</span>}
-          <SeveridadBadge severidad={hallazgo.severidad} />
-        </div>
-        <h3>{hallazgo.titulo}</h3>
-
+    <li className={`prioridad sev-${hallazgo.severidad}${abierto ? " abierta" : ""}${rank === 1 ? " primera" : ""}`}>
+      <button className="prioridad-fila" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}>
+        <span className="prioridad-num">{rank}</span>
+        <span className="prioridad-icono">
+          <IconCategoria categoria={hallazgo.categoria} />
+        </span>
+        <span className="prioridad-texto">
+          <strong>{hallazgo.titulo}</strong>
+          <small>
+            <SeveridadBadge severidad={hallazgo.severidad} />
+            <span className="prioridad-accion">{hallazgo.accion.que}</span>
+          </small>
+        </span>
         {ahorro ? (
-          <p className="hallazgo-ahorro-chip">
-            Ahorro estimado <strong>{formatSoles(ahorro.min)}–{formatSoles(ahorro.max)}</strong> al año
-          </p>
-        ) : (
-          <p className="hallazgo-ahorro-chip hallazgo-ahorro-contexto">
-            {hallazgo.tipo === "riesgo" ? "Riesgo, sin ahorro directo" : "Contexto, sin ahorro directo"}
-          </p>
-        )}
-
-        <p className="hallazgo-explicacion">{hallazgo.explicacion_simple}</p>
-
-        <div className="hallazgo-siguiente-paso">
-          <span className="hallazgo-siguiente-paso-etiqueta">Siguiente paso</span>
-          <p>{hallazgo.accion.que}</p>
-          <span className="hallazgo-responsable">
-            {hallazgo.accion.responsable}
-            {hallazgo.accion.plazo ? ` · ${hallazgo.accion.plazo}` : ""}
+          <span className="prioridad-ahorro" title={`Entre ${soles(ahorro.min)} y ${soles(ahorro.max)} al año`}>
+            <b>
+              S/ {mil(ahorro.min)}–{mil(ahorro.max)} mil
+            </b>
+            <span className="prioridad-barra" aria-hidden>
+              <i className="rango" style={{ width: pct(ahorro.max) }} />
+              <i style={{ width: pct(ahorro.min) }} />
+            </span>
           </span>
-        </div>
+        ) : (
+          <span className="prioridad-ahorro sin-monto">{hallazgo.tipo === "riesgo" ? "Riesgo" : "Contexto"}</span>
+        )}
+        <span className="prioridad-chevron" aria-hidden />
+      </button>
 
-        <button className="boton-ver-por-que" onClick={() => setAbierto((v) => !v)}>
-          {abierto ? "Ocultar detalle" : "Ver gráfico y explicación"}
-        </button>
-
-        {abierto && (
-          <div className="hallazgo-detalle">
-            <EvidenciaChart evidencia={hallazgo.evidencia} />
-            <LecturaExperta lectura={lecturaHallazgo(hallazgo.categoria, hallazgo.evidencia)} />
-            <p className="hallazgo-confianza">
-              Confianza: <strong>{hallazgo.confianza}</strong> — {CONFIANZA_TEXTO[hallazgo.confianza]}
-            </p>
+      {abierto && (
+        <div className="prioridad-detalle">
+          <p className="prioridad-explicacion">{hallazgo.explicacion_simple}</p>
+          <div className="prioridad-hacer">
+            <span>Qué hacer</span>
+            <p>{hallazgo.accion.que}</p>
+            <small>
+              {hallazgo.accion.responsable}
+              {hallazgo.accion.plazo ? ` · ${hallazgo.accion.plazo}` : ""}
+            </small>
+          </div>
+          <EvidenciaChart evidencia={hallazgo.evidencia} />
+          <LecturaExperta lectura={lecturaHallazgo(hallazgo.categoria, hallazgo.evidencia)} />
+          <details className="prioridad-supuestos">
+            <summary>
+              Confianza {hallazgo.confianza} · {CONFIANZA_TEXTO[hallazgo.confianza]}
+            </summary>
             {hallazgo.supuestos.length > 0 && (
-              <ul className="hallazgo-supuestos">
+              <ul>
                 {hallazgo.supuestos.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ul>
             )}
-          </div>
-        )}
-      </div>
-    </article>
+          </details>
+        </div>
+      )}
+    </li>
   );
 }

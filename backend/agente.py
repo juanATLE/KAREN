@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import re
+import time
 
 import httpx
 
@@ -24,6 +25,12 @@ logger = logging.getLogger("agente")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
+
+# Referencias del mercado peruano que el agente puede citar. Sus cifras se aceptan
+# en la guarda G1 aunque no vengan de una herramienta (son del sector, no de la tienda).
+REFERENCIAS = """Datos del mercado peruano que debes respetar: la hora punta es de 18:00 a 23:00; la
+energía reactiva se cobra cuando supera el 30% de la energía activa del mes (factor de potencia
+menor a 0.96); el estiaje (mayo a noviembre) encarece la energía."""
 
 SYSTEM_PROMPT = """Eres KAREN (Kernel de Análisis de Redes Eléctricas y Negocio), asesora de energía
 de un gerente general. Piensas como una ingeniera electricista con experiencia en el mercado
@@ -49,8 +56,24 @@ Hay dos tipos de pregunta, y cada una se responde distinto:
    - Si la pregunta junta ambas cosas ("¿por qué ESTE mes pagué más?"), usa una herramienta
      para el dato de su tienda y tu conocimiento general para el porqué del mercado.
 
+Cómo trabajas (eres un agente, no un buscador):
+- Planifica antes de responder: decide qué datos necesitas y llama a varias herramientas si hace
+  falta (por ejemplo, "¿qué hago primero?" → hallazgos y luego simular la acción principal).
+- Si te preguntan "¿y si...?" o "¿cuánto ahorro si...?", usa SIEMPRE la herramienta simular con
+  el porcentaje que diga la persona; no hagas tú la cuenta.
+- Si te piden un plan, ordénalo por ahorro y di para cada paso cuánto ahorra al año (en soles),
+  quién lo hace y cuándo.
+- Si te piden un mensaje o correo para alguien (por ejemplo el jefe de mantenimiento),
+  primero consulta el hallazgo que corresponde y redáctalo listo para enviar, con las cifras
+  de su tienda (no un texto genérico).
+
+""" + REFERENCIAS + """
+
+Formato: texto plano, sin markdown (sin **, #, ni tablas). Para listas usa "1." "2." en líneas
+separadas.
+
 Reglas para ambos casos:
-- Responde en máximo 4-6 líneas.
+- Responde en máximo 4-6 líneas, salvo que pidan un plan o un mensaje para otra persona.
 - Sin siglas ni jerga sin explicar: "aire acondicionado" (no chiller/HVAC), "cargo por mal
   uso de energía" (no reactiva), "hora pico de 7 pm" (no demanda coincidente).
 - Si la pregunta no es de energía, redirige amablemente."""
@@ -93,12 +116,25 @@ TOOLS = [
         },
     }},
     {"type": "function", "function": {
-        "name": "simular", "description": "Simula el ahorro de una accion concreta.",
+        "name": "simular",
+        "description": (
+            "Calcula con los datos reales de la tienda cuánto se ahorra con una acción y en cuánto se paga. "
+            "Úsala para preguntas '¿y si...?', '¿cuánto ahorro si...?' o para comparar opciones. "
+            "reducir_pico_19h usa parametros.reduccion_pct (5-50, base 25: % de carga de aire acondicionado "
+            "que se baja a las 7 pm). apagar_noche usa parametros.apagado_pct (10-90, base 70: % de la luz "
+            "nocturna que se apaga). instalar_condensadores usa parametros.eficacia_pct (50-100, base 100)."),
         "parameters": {
             "type": "object",
             "properties": {
                 "accion": {"type": "string", "enum": ["reducir_pico_19h", "apagar_noche", "instalar_condensadores"]},
-                "parametros": {"type": "object"},
+                "parametros": {
+                    "type": "object",
+                    "properties": {
+                        "reduccion_pct": {"type": "number"},
+                        "apagado_pct": {"type": "number"},
+                        "eficacia_pct": {"type": "number"},
+                    },
+                },
             },
             "required": ["accion"],
         },
@@ -106,12 +142,20 @@ TOOLS = [
 ]
 
 
+def _compacto(h: dict) -> dict:
+    """Hallazgo sin series de gráfico ni supuestos: lo que el agente necesita para
+    priorizar y planificar, en ~1/5 de los tokens (el plan gratis de Groq limita
+    los tokens por minuto). El detalle completo sigue disponible con hallazgo(id)."""
+    return {k: h.get(k) for k in ("id", "titulo", "tipo", "severidad", "ahorro_anual_soles",
+                                  "inversion_soles", "retorno_meses", "explicacion_simple", "accion")}
+
+
 def _ejecutar_tool(nombre: str, args: dict, tienda: str | None = None) -> tuple[dict, dict | None]:
     """Devuelve (resultado, referencia|None)."""
     if nombre == "resumen":
         return datos.get_resumen(tienda), None
     if nombre == "hallazgos":
-        return datos.get_hallazgos(tienda), None
+        return {"hallazgos": [_compacto(h) for h in datos.get_hallazgos(tienda)["hallazgos"]]}, None
     if nombre == "hallazgo":
         r = datos.get_hallazgo(args["id"], tienda)
         return r, {"tipo": "hallazgo", "id": args["id"]}
@@ -164,12 +208,23 @@ def _respuesta_sin_evidencia(respuesta: str, evidencia_numeros: set[float]) -> b
 
 
 def _llamar_groq(messages: list[dict]) -> dict:
-    r = httpx.post(
-        f"{LLM_BASE_URL}/chat/completions",
-        headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"},
-        json={"model": LLM_MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto", "temperature": 0.2, "max_tokens": 300},
-        timeout=20,
-    )
+    for intento in range(2):
+        r = httpx.post(
+            f"{LLM_BASE_URL}/chat/completions",
+            headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"},
+            json={"model": LLM_MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto",
+                  "temperature": 0.2, "max_tokens": 900},
+            timeout=30,
+        )
+        # Límite de tokens por minuto (plan gratis): esperar lo que pide el proveedor y reintentar una vez.
+        if r.status_code == 429 and intento == 0:
+            m = re.search(r"try again in ([\d.]+)s", r.text)
+            espera = float(m.group(1)) + 0.5 if m else 10.0
+            if espera <= 25:
+                time.sleep(espera)
+                continue
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]
     r.raise_for_status()
     return r.json()["choices"][0]["message"]
 
@@ -184,9 +239,9 @@ def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "",
 
     herramientas_usadas: list[str] = []
     referencias: list[dict] = []
-    evidencia_numeros: set[float] = set()
+    evidencia_numeros: set[float] = _numeros(REFERENCIAS)  # cifras del sector permitidas
 
-    for _ in range(4):
+    for _ in range(6):  # hasta 6 rondas: el agente puede encadenar herramientas (p. ej. hallazgos → simular)
         msg = _llamar_groq(messages)
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:

@@ -33,6 +33,11 @@ def valida(nombre_schema: str, data) -> None:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(almacen, "raiz_tiendas", lambda: tmp_path / "tiendas")
+
+    def sin_red(*_a, **_k):  # las pruebas nunca llaman al LLM real
+        raise RuntimeError("LLM deshabilitado en pruebas")
+
+    monkeypatch.setattr(main.recibos, "_llamar_llm", sin_red)
     return TestClient(main.app)
 
 
@@ -161,6 +166,96 @@ def test_tienda_sin_procesar_da_404(client):
     tid = client.post("/api/tiendas", json={"nombre": "Vacia", "horario_apertura": "09:00",
                                             "horario_cierre": "22:00", "tc": 3.5}).json()["id"]
     assert client.get("/api/resumen", params={"tienda": tid}).status_code == 404
+
+
+def test_eliminar_tienda(client):
+    tid = client.post("/api/tiendas", json={"nombre": "Para borrar", "horario_apertura": "09:00",
+                                            "horario_cierre": "22:00", "tc": 3.7}).json()["id"]
+    (almacen.carpeta(tid) / "recibos").mkdir(parents=True)
+    (almacen.carpeta(tid) / "recibos" / "x.pdf").write_bytes(b"%PDF")
+    assert client.delete(f"/api/tiendas/{tid}").status_code == 204
+    assert not almacen.carpeta(tid).exists()
+    assert tid not in [t["id"] for t in client.get("/api/tiendas").json()["tiendas"]]
+    assert client.delete(f"/api/tiendas/{tid}").status_code == 404
+    assert client.delete("/api/tiendas/salaverry").status_code == 403
+    assert client.delete("/api/tiendas/..").status_code == 404
+    assert almacen.DATOS.exists()  # la demo (data/) sigue intacta
+
+
+def test_recibo_demo_es_real_y_cambia_por_mes(client):
+    a = client.get("/api/recibos/2026-04").json()
+    b = client.get("/api/recibos/2026-09").json()
+    if a.get("mock"):  # sin data/ (p. ej. en CI) la demo usa el mock
+        return
+    valida("ReciboDetalle", a)
+    assert a["total_soles"] != b["total_soles"]
+    for r in (a, b):  # los cargos suman el total del recibo
+        assert abs(sum(c["monto_soles"] for c in r["cargos"]) - r["total_soles"]) < 1
+    assert client.get("/api/recibos/2030-01").status_code == 404
+
+
+def test_simulador_escala_el_hallazgo_real():
+    from motor import simulador as S
+    hallazgos = [{"id": "H1", "titulo": "Pico", "ahorro_anual_soles": {"min": 48000, "max": 72000},
+                  "inversion_soles": {"min": 0, "max": 3000}}]
+    base = S.simular("reducir_pico_19h", None, hallazgos)
+    assert base["mock"] is False and base["ahorro_anual_soles"] == 60000  # escenario base 25% = central
+    doble = S.simular("reducir_pico_19h", {"reduccion_pct": 50}, hallazgos)
+    assert doble["ahorro_anual_soles"] == 120000
+    tope = S.simular("reducir_pico_19h", {"reduccion_pct": 400}, hallazgos)  # se acota al máximo (50%)
+    assert tope["parametros_usados"] == {"reduccion_pct": 50.0}
+    valida("SimularResponse", base)
+    with pytest.raises(S.NoAplica):
+        S.simular("instalar_condensadores", None, hallazgos)  # sin H2 no se inventa
+
+
+def test_simular_demo_usa_datos_reales(client):
+    r = client.post("/api/simular", json={"accion": "reducir_pico_19h", "parametros": {"reduccion_pct": 25}})
+    assert r.status_code == 200 and r.json()["mock"] is False
+    valida("SimularResponse", r.json())
+
+
+def test_ia_clasifica_solo_hojas_sin_categoria():
+    propuesta = M.proponer([
+        {"tablero": "TG", "punto": "General TG", "factor_kw": 1},
+        {"tablero": "TG", "punto": "FCU-03", "factor_kw": 1},       # sigla que las reglas no conocen
+        {"tablero": "TG", "punto": "Alumbrado patio", "factor_kw": 1},
+    ])
+    vistos = []
+
+    def falso_llm(texto, sistema):
+        vistos.extend(x["punto"] for x in json.loads(texto))
+        return {"medidores": [{"id": n["id"], "categoria": "climatizacion", "nombre_simple": "Fan coil 3"}
+                              for n in propuesta["nodos"] if n["punto"] == "FCU-03"]}
+
+    assert M.completar_con_ia(propuesta, falso_llm) == 1
+    assert vistos == ["FCU-03"]  # ni el general (mixto) ni lo que ya clasificó la regla
+    fcu = next(n for n in propuesta["nodos"] if n["punto"] == "FCU-03")
+    assert fcu["categoria"] == "climatizacion" and fcu["categoria_ia"] and fcu["nombre_simple"] == "Fan coil 3"
+    general = next(n for n in propuesta["nodos"] if n["punto"] == "General TG")
+    assert general["categoria"] is None
+    assert M.completar_con_ia(M.proponer([{"tablero": "X", "punto": "Q-1", "factor_kw": 1}]),
+                              lambda *_: 1 / 0) == 0  # si la IA falla, queda para la persona
+
+
+def test_quitar_recibo_borra_su_pdf(client):
+    tid = client.post("/api/tiendas", json={"nombre": "Borra", "horario_apertura": "09:00",
+                                            "horario_cierre": "22:00", "tc": 3.7}).json()["id"]
+    carpeta = almacen.carpeta(tid) / "recibos"
+    carpeta.mkdir(parents=True)
+    for c in RECIBOS:
+        (carpeta / f"{c['mes']}.pdf").write_bytes(b"%PDF-1.4")
+    (carpeta / "notas.txt").write_text("no es un recibo")
+    uno = lambda c: {"archivo": f"{c['mes']}.pdf", "origen": "manual", "campos": c}  # noqa: E731
+    client.put(f"/api/tiendas/{tid}/recibos", json={"recibos": [uno(c) for c in RECIBOS]})
+
+    r = client.put(f"/api/tiendas/{tid}/recibos", json={"recibos": [uno(RECIBOS[1])]})
+    assert [x["campos"]["mes"] for x in r.json()["recibos"]] == ["2025-02"]
+    assert sorted(p.name for p in carpeta.iterdir()) == ["2025-02.pdf", "notas.txt"]
+
+    r = client.put(f"/api/tiendas/{tid}/recibos", json={"recibos": []})
+    assert r.json()["recibos"] == [] and not list(carpeta.glob("*.pdf"))
+    assert client.get(f"/api/tiendas/{tid}").json()["pasos"]["recibos"] is False
 
 
 # ---------------------------------------------------------------- unitarios

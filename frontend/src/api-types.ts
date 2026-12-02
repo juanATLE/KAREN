@@ -480,7 +480,48 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Elimina una tienda y todos sus archivos (recibos, CSV, resultados) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Eliminada */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description La demo no se puede eliminar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No existe */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Se está analizando; reintentar al terminar */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -516,7 +557,10 @@ export interface paths {
                 };
             };
         };
-        /** Paso 2 · guarda los recibos revisados por la persona */
+        /**
+         * Paso 2 · guarda los recibos revisados por la persona
+         * @description Reemplaza la lista completa. Un recibo que ya no viene en la lista se elimina, junto con su PDF guardado (así la persona puede quitar recibos equivocados).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -973,8 +1017,8 @@ export interface components {
             /** @enum {string} */
             accion: "reducir_pico_19h" | "apagar_noche" | "instalar_condensadores";
             /**
+             * @description reducir_pico_19h → reduccion_pct (5–50, base 25); apagar_noche → apagado_pct (10–90, base 70); instalar_condensadores → eficacia_pct (50–100, base 100). Se calcula escalando el hallazgo real (H1, H3, H2) de la tienda; 404 si la tienda no tiene ese hallazgo.
              * @example {
-             *       "tablero_id": "TF-AA",
              *       "reduccion_pct": 30
              *     }
              */
@@ -988,6 +1032,10 @@ export interface components {
             ahorro_anual_soles: number;
             explicacion: string;
             supuestos?: string[];
+            /** @description parámetro aplicado tras acotarlo a su rango (p. ej. reduccion_pct 5–50) */
+            parametros_usados?: {
+                [key: string]: number;
+            };
         };
         ChatRequest: {
             mensaje: string;
@@ -1110,6 +1158,8 @@ export interface components {
             /** @description false = medidor duplicado o irrelevante, se ignora */
             incluir: boolean;
             factor_kw?: number | null;
+            /** @description true si la categoría la propuso la IA (el nombre del medidor no calzó con ninguna regla) */
+            categoria_ia?: boolean;
         };
         Mapa: {
             /** @description true si aún no fue revisado por la persona */
