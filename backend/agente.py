@@ -1,0 +1,230 @@
+"""Chat del agente (specs/03-agente.md): el LLM explica, nunca calcula.
+
+Cada herramienta mapea 1:1 a un endpoint del contrato (datos.py). El LLM solo
+decide que herramienta llamar; las cifras siempre vienen de ahi.
+
+Guardas:
+- G1: si la respuesta trae un numero que no aparece en ninguna salida de
+  herramienta de ese turno, se reintenta una vez con una instruccion mas
+  estricta; si vuelve a fallar, se cae a una respuesta segura sin cifras.
+- G2: si el LLM no esta configurado (falta LLM_API_KEY) o falla la llamada,
+  se responde desde mocks/chat_respaldo.json para las preguntas sugeridas.
+"""
+import json
+import os
+import re
+
+import httpx
+
+import datos
+
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+LLM_MODEL = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+
+SYSTEM_PROMPT = """Eres el asesor de energía de un gerente general. No tiene formación técnica.
+Reglas:
+- Responde en máximo 4 líneas.
+- Usa soles, nunca kWh ni kW salvo que te los pidan.
+- Sin siglas ni jerga: "aire acondicionado" (no chiller/HVAC), "cargo por mal uso de energía"
+  (no reactiva), "hora pico de 7 pm" (no demanda coincidente).
+- Termina siempre con UNA acción concreta y a quién pedírsela.
+- Usa solo cifras que devuelvan las herramientas. Si no hay dato, dilo.
+- Si la pregunta no es de energía de la tienda, redirige amablemente."""
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "resumen", "description": "Resumen general: ahorro estimado, gasto mensual, variacion.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
+    {"type": "function", "function": {
+        "name": "hallazgos", "description": "Lista de hallazgos de ahorro/riesgo ordenados por impacto.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
+    {"type": "function", "function": {
+        "name": "hallazgo", "description": "Detalle de un hallazgo especifico (H1-H5).",
+        "parameters": {
+            "type": "object",
+            "properties": {"id": {"type": "string", "description": "ej. H1"}},
+            "required": ["id"],
+        },
+    }},
+    {"type": "function", "function": {
+        "name": "unifilar", "description": "Arbol electrico de la tienda: tableros, transformadores, estado.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
+    {"type": "function", "function": {
+        "name": "perfil", "description": "Perfil de consumo 24h de un tablero (ej. para explicar un equipo puntual).",
+        "parameters": {
+            "type": "object",
+            "properties": {"tablero_id": {"type": "string"}},
+            "required": ["tablero_id"],
+        },
+    }},
+    {"type": "function", "function": {
+        "name": "recibo", "description": "Desglose del recibo de un mes (ej. '2026-09').",
+        "parameters": {
+            "type": "object",
+            "properties": {"mes": {"type": "string", "description": "formato YYYY-MM"}},
+            "required": ["mes"],
+        },
+    }},
+    {"type": "function", "function": {
+        "name": "simular", "description": "Simula el ahorro de una accion concreta.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "accion": {"type": "string", "enum": ["reducir_pico_19h", "apagar_noche", "instalar_condensadores"]},
+                "parametros": {"type": "object"},
+            },
+            "required": ["accion"],
+        },
+    }},
+]
+
+
+def _ejecutar_tool(nombre: str, args: dict) -> tuple[dict, dict | None]:
+    """Devuelve (resultado, referencia|None)."""
+    if nombre == "resumen":
+        return datos.get_resumen(), None
+    if nombre == "hallazgos":
+        return datos.get_hallazgos(), None
+    if nombre == "hallazgo":
+        r = datos.get_hallazgo(args["id"])
+        return r, {"tipo": "hallazgo", "id": args["id"]}
+    if nombre == "unifilar":
+        return datos.get_unifilar(), None
+    if nombre == "perfil":
+        r = datos.get_perfil(args["tablero_id"], args.get("mes"))
+        return r, {"tipo": "nodo", "id": args["tablero_id"]}
+    if nombre == "recibo":
+        r = datos.get_recibo(args["mes"])
+        return r, {"tipo": "recibo", "id": args["mes"]}
+    if nombre == "simular":
+        return datos.get_simular(args["accion"], args.get("parametros")), None
+    raise ValueError(f"herramienta desconocida: {nombre}")
+
+
+NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _numeros(texto: str) -> set[float]:
+    out = set()
+    for m in NUM_RE.findall(texto):
+        limpio = m.replace(",", "")
+        try:
+            v = float(limpio)
+        except ValueError:
+            continue
+        if v in (2026,) or v < 2:  # fechas/años y numeros triviales (1 acción, etc.)
+            continue
+        out.add(round(v, 1))
+    return out
+
+
+def _respuesta_sin_evidencia(respuesta: str, evidencia_numeros: set[float]) -> bool:
+    """G1: todo numero de la respuesta debe aparecer (con tolerancia) en las
+    salidas de herramientas de este turno. Validacion simple por diseño."""
+    for n in _numeros(respuesta):
+        if not any(abs(n - e) <= max(0.5, e * 0.02) for e in evidencia_numeros):
+            return True
+    return False
+
+
+def _llamar_groq(messages: list[dict]) -> dict:
+    r = httpx.post(
+        f"{LLM_BASE_URL}/chat/completions",
+        headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"},
+        json={"model": LLM_MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto", "temperature": 0.2, "max_tokens": 300},
+        timeout=20,
+    )
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]
+
+
+def _turno(mensaje: str, historial: list[dict], instruccion_extra: str = "") -> tuple[str, list[str], list[dict], set[float]]:
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + instruccion_extra}]
+    for h in historial:
+        rol = "assistant" if h.get("rol") == "agente" else "user"
+        messages.append({"role": rol, "content": h.get("texto", "")})
+    messages.append({"role": "user", "content": mensaje})
+
+    herramientas_usadas: list[str] = []
+    referencias: list[dict] = []
+    evidencia_numeros: set[float] = set()
+
+    for _ in range(4):
+        msg = _llamar_groq(messages)
+        tool_calls = msg.get("tool_calls") or []
+        if not tool_calls:
+            return msg.get("content") or "", herramientas_usadas, referencias, evidencia_numeros
+
+        messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": tool_calls})
+        for tc in tool_calls:
+            nombre = tc["function"]["name"]
+            try:
+                args = json.loads(tc["function"]["arguments"] or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            try:
+                resultado, referencia = _ejecutar_tool(nombre, args)
+            except Exception as e:  # datos no encontrados, etc.
+                resultado, referencia = {"error": str(e)}, None
+            herramientas_usadas.append(nombre)
+            if referencia:
+                referencias.append(referencia)
+            evidencia_numeros |= _numeros(json.dumps(resultado, ensure_ascii=False))
+            messages.append({
+                "role": "tool", "tool_call_id": tc["id"],
+                "content": json.dumps(resultado, ensure_ascii=False),
+            })
+
+    return "No pude terminar de revisar tus datos, intenta de nuevo.", herramientas_usadas, referencias, evidencia_numeros
+
+
+def responder(mensaje: str, historial: list[dict]) -> dict:
+    # G2: sin LLM configurado -> modo respaldo (preguntas sugeridas exactas)
+    if not LLM_API_KEY:
+        return _respaldo(mensaje)
+
+    try:
+        respuesta, herramientas, referencias, evidencia = _turno(mensaje, historial)
+
+        if respuesta and _respuesta_sin_evidencia(respuesta, evidencia):
+            respuesta2, herramientas2, referencias2, evidencia2 = _turno(
+                mensaje, historial,
+                instruccion_extra="\nMUY IMPORTANTE: tu respuesta anterior incluyo un numero que no vino de "
+                                   "ninguna herramienta. No inventes cifras, usa unicamente los numeros que "
+                                   "te devolvieron las herramientas.",
+            )
+            if not _respuesta_sin_evidencia(respuesta2, evidencia2):
+                respuesta, herramientas, referencias = respuesta2, herramientas2, referencias2
+            else:
+                return {
+                    "mock": False,
+                    "respuesta": "Tengo la info pero no quiero darte un numero que no pueda respaldar. "
+                                 "Prueba preguntando por un hallazgo o mes puntual (ej. 'explícame julio').",
+                    "herramientas_usadas": herramientas,
+                    "referencias": referencias,
+                }
+
+        return {"mock": False, "respuesta": respuesta, "herramientas_usadas": herramientas, "referencias": referencias}
+    except Exception:
+        return _respaldo(mensaje, fallo=True)
+
+
+def _respaldo(mensaje: str, fallo: bool = False) -> dict:
+    respaldo = datos.mock("chat_respaldo")["respuestas"]
+    r = respaldo.get(mensaje.strip())
+    if r:
+        return {"mock": True, **r}
+    return {
+        "mock": True,
+        "respuesta": (
+            "No pude conectarme al asesor en este momento. Prueba con una de las preguntas sugeridas."
+            if fallo else
+            "Todavía estoy aprendiendo sobre tu tienda. Prueba con una de las preguntas sugeridas."
+        ),
+        "herramientas_usadas": [],
+        "referencias": [],
+    }

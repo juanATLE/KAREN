@@ -10,3 +10,4 @@ polars
 duckdb
 pymupdf
 matplotlib
+python-dotenv
