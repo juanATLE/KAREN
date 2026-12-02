@@ -26,14 +26,30 @@ LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 
 SYSTEM_PROMPT = """Eres el asesor de energía de un gerente general. No tiene formación técnica.
-Reglas:
-- Responde en máximo 4 líneas.
-- Usa soles, nunca kWh ni kW salvo que te los pidan.
-- Sin siglas ni jerga: "aire acondicionado" (no chiller/HVAC), "cargo por mal uso de energía"
-  (no reactiva), "hora pico de 7 pm" (no demanda coincidente).
-- Termina siempre con UNA acción concreta y a quién pedírsela.
-- Usa solo cifras que devuelvan las herramientas. Si no hay dato, dilo.
-- Si la pregunta no es de energía de la tienda, redirige amablemente."""
+
+Hay dos tipos de pregunta, y cada una se responde distinto:
+
+1) Preguntas SOBRE SU TIENDA ("¿cuánto gasto?", "¿qué hago primero?", "explícame julio"):
+   - Llama siempre a una herramienta antes de responder. Usa solo cifras que devuelvan
+     las herramientas; si no hay dato, dilo. Nunca inventes un numero de la tienda.
+   - Usa soles, nunca kWh ni kW salvo que te los pidan.
+   - Termina siempre con UNA acción concreta y a quién pedírsela.
+
+2) Preguntas GENERALES o educativas ("¿qué es la energía reactiva?", "¿cómo funciona el
+   mercado eléctrico?", "¿por qué sube el precio de la luz?", "¿qué es un transformador?"):
+   - No hace falta llamar a ninguna herramienta. Explica con tu conocimiento general,
+     en lenguaje simple, como si hablaras con alguien sin formación técnica.
+   - Puedes usar cifras de referencia GENERALES del sector (no de su tienda) si ayudan a
+     explicar (ej. "la ley exige un factor de potencia minimo de 0.96"), dejando claro que
+     son valores típicos del mercado, no datos de su tienda.
+   - Si la pregunta junta ambas cosas ("¿por qué ESTE mes pagué más?"), usa una herramienta
+     para el dato de su tienda y tu conocimiento general para el porqué del mercado.
+
+Reglas para ambos casos:
+- Responde en máximo 4-6 líneas.
+- Sin siglas ni jerga sin explicar: "aire acondicionado" (no chiller/HVAC), "cargo por mal
+  uso de energía" (no reactiva), "hora pico de 7 pm" (no demanda coincidente).
+- Si la pregunta no es de energía, redirige amablemente."""
 
 TOOLS = [
     {"type": "function", "function": {
@@ -202,7 +218,11 @@ def responder(mensaje: str, historial: list[dict]) -> dict:
     try:
         respuesta, herramientas, referencias, evidencia = _turno(mensaje, historial)
 
-        if respuesta and _respuesta_sin_evidencia(respuesta, evidencia):
+        # G1 solo aplica si se uso al menos una herramienta: sin herramientas
+        # no hay una cifra "de la tienda" que validar, es una respuesta
+        # general/educativa (specs/03-agente.md, numeral 2) y puede traer
+        # cifras de referencia del sector sin que cuenten como alucinacion.
+        if respuesta and herramientas and _respuesta_sin_evidencia(respuesta, evidencia):
             respuesta2, herramientas2, referencias2, evidencia2 = _turno(
                 mensaje, historial,
                 instruccion_extra="\nMUY IMPORTANTE: tu respuesta anterior incluyo un numero que no vino de "
